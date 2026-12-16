@@ -2,28 +2,63 @@
 
 **There is no political solution.**
 
-Single-page landing website for **#buybackafrica** — the Countercyclical System founded by Abû Bakr Sy Faber to eradicate systemic poverty in Africa by keeping ownership and wealth directly inside African communities.
+Full-stack Cloudflare Workers application and landing website for **#buybackafrica** — the Countercyclical System founded by Abû Bakr Sy Faber to eradicate systemic poverty in Africa by keeping ownership and wealth directly inside African communities.
+
+## Features
+
+- **Member Accounts with Mandatory Email Confirmation**: Members open an account with their name, email, password, and country/region. Accounts remain inactive until the member confirms their email address via the emailed confirmation link or 6-digit code.
+- **Direct Prosperity Proposal Intake**: Confirmed members can sign in to their account portal and submit practical, actionable proposals across four categories:
+  1. **Should Be Improved** — what currently exists in Africa that should be improved
+  2. **Better Implemented** — what could be better implemented in Africa
+  3. **Should Be Built** — what should be built in Africa
+  4. **Should Be Done** — what should be done in Africa to bring prosperity directly to the people
+- **Strict Non-Political Policy**: Both client-side and server-side screening enforce that no political topics (political parties, elections, politicians, governments, coups, protests, or lobbying) are accepted.
 
 ## Project Structure
 
 ```text
 .
-├── index.html                 # Semantic HTML5 single-page site (Sections 1–9)
+├── index.html                 # Semantic HTML5 single-page site & Member Account Portal
 ├── css/
 │   ├── tokens.css             # Matte-black, white, and restrained gold (#D4A938) tokens
-│   └── styles.css             # Responsive mobile-first layout, wireframe motifs, animations
+│   └── styles.css             # Responsive layout, wireframe motifs, account portal & forms
 ├── js/
-│   ├── account.js             # Account creation stub (`createAccount(formData)`)
-│   └── main.js                # Scroll reveals, animated counters, donut chart, signup UX
+│   ├── account.js             # Frontend API client & client-side non-political policy mirror
+│   └── main.js                # Scroll reveals, counters, donut chart, account & proposal UI
+├── src/
+│   ├── index.js               # Cloudflare Worker API router + Static Assets handler
+│   └── lib/
+│       ├── crypto.js          # Web Crypto PBKDF2 hashing, constant-time checks, tokens
+│       ├── email.js           # Pluggable confirmation email dispatcher (Cloudflare / Resend / Brevo)
+│       └── policy.js          # Authoritative non-political content policy engine
+├── migrations/
+│   └── 0001_init.sql          # Cloudflare D1 schema (accounts, verifications, sessions, submissions)
+├── tests/
+│   └── worker.test.mjs        # Automated API & policy test suite (`npm test`)
+├── cloudflare.config.ts       # Cloudflare Worker configuration (`DB`, `ASSETS`, observability)
 └── assets/
-    ├── logos/                 # White-on-black, black-on-white, transparent SVGs, favicon, OG image
-    └── images/                # Optimized WebP & JPEG editorial documentary photography
+    ├── logos/                 # Official SVGs, favicon, OG image
+    └── images/                # Optimized WebP & JPEG editorial photography
 ```
 
-## Backend Integration
+## Email Delivery Configuration
 
-Member account submissions are handled by [`createAccount(formData)`](./js/account.js). Replace the simulated local stub inside `js/account.js` with your production API endpoint (`POST /v1/accounts`).
+Confirmation emails are dispatched automatically by [`src/lib/email.js`](./src/lib/email.js). To activate live inbox delivery, configure **one** of the following on the `buybackafrica` Worker:
 
-## Deployment
+1. **Brevo** (works with a single verified sender address — no custom domain required):
+   - Secret `BREVO_API_KEY`
+   - Variable `EMAIL_FROM` (e.g. `buybackafrica@proton.me`)
+2. **Resend**:
+   - Secret `RESEND_API_KEY`
+   - Variable `EMAIL_FROM` (e.g. `accounts@yourdomain.com`)
+3. **Cloudflare Email Sending** (once a custom domain is onboarded to Cloudflare):
+   - `send_email` binding named `EMAIL`
+   - Variable `EMAIL_FROM` (e.g. `accounts@yourdomain.com`)
 
-Static site published via Cloudflare Workers Static Assets (`index.html`, `css/`, `js/`, `assets/`).
+Until an email provider secret is configured, the Worker operates in transparent **Confirmation Preview Mode** (accounts still strictly require confirmation before sign-in or submitting proposals).
+
+## Development & Testing
+
+```bash
+npm test
+```

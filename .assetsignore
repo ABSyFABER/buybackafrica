@@ -1,5 +1,15 @@
 .git
 .gitignore
+.assetsignore
 README.md
 .DS_Store
 node_modules
+package.json
+package-lock.json
+cloudflare.config.ts
+migrations
+src
+scripts
+tests
+.cloudflare
+.wrangler

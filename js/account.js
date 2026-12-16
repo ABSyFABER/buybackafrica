@@ -1,73 +1,237 @@
 /**
- * #buybackafrica — Account Creation Service (Backend Integration Stub)
- * =====================================================================
- * Stores member signups cleanly in memory/localStorage as a front-end stub
- * until the production backend API is wired in.
- *
- * @typedef {Object} AccountFormData
- * @property {string} fullName - Member's full name
- * @property {string} email - Member's email address
- * @property {string} country - Selected African nation or Diaspora region
- * @property {boolean} isAfricanDescent - Optional diaspora / African descent flag
- * @property {string} createdAt - ISO-8601 timestamp added upon submission
+ * #buybackafrica — Member Account, Email Confirmation & Prosperity Proposal Client
+ * ================================================================================
+ * Connects the #buybackafrica UI to the Cloudflare Worker + D1 backend API.
+ * Enforces mandatory email confirmation and strictly non-political proposals.
  */
 
-const STORAGE_KEY = 'buybackafrica_member_signups';
+(function () {
+  'use strict';
 
-/**
- * Registers a new #buybackafrica movement member account.
- *
- * @param {AccountFormData} formData
- * @returns {Promise<{ ok: boolean, memberId: string, record: AccountFormData }>}
- */
-async function createAccount(formData) {
-  const record = {
-    fullName: String(formData.fullName || '').trim(),
-    email: String(formData.email || '').trim().toLowerCase(),
-    country: String(formData.country || '').trim(),
-    isAfricanDescent: Boolean(formData.isAfricanDescent),
-    createdAt: new Date().toISOString(),
+  const PROPOSAL_CATEGORIES = {
+    improve: {
+      key: 'improve',
+      label: 'Should Be Improved',
+      shortLabel: 'Improve',
+      prompt: 'What currently exists in Africa that should be improved',
+    },
+    implement: {
+      key: 'implement',
+      label: 'Better Implemented',
+      shortLabel: 'Implement',
+      prompt: 'What could be better implemented in Africa',
+    },
+    build: {
+      key: 'build',
+      label: 'Should Be Built',
+      shortLabel: 'Build',
+      prompt: 'What should be built in Africa',
+    },
+    do: {
+      key: 'do',
+      label: 'Should Be Done',
+      shortLabel: 'Do',
+      prompt: 'What should be done in Africa to bring prosperity directly to the people',
+    },
   };
 
-  /* -------------------------------------------------------------------------
-   * TODO: BACKEND INTEGRATION — Wire your real API endpoint here.
-   * Replace the simulated local storage stub below with a real fetch() call:
-   *
-   * const response = await fetch('https://api.buybackafrica.org/v1/accounts', {
-   *   method: 'POST',
-   *   headers: { 'Content-Type': 'application/json' },
-   *   body: JSON.stringify(record),
-   * });
-   *
-   * if (!response.ok) {
-   *   const err = await response.json().catch(() => ({}));
-   *   throw new Error(err.message || 'Unable to create account right now.');
-   * }
-   *
-   * return await response.json();
-   * ------------------------------------------------------------------------- */
+  const PROPOSAL_SECTORS = [
+    'Agriculture & Local Refining',
+    'Gold & Responsible Resource Ownership',
+    'Local Energy & Fuel Independence (e.g. CNSL / Solar)',
+    'Clean Water & Community Sanitation',
+    'Manufacturing & Local Industry',
+    'Practical Education, Trades & Apprenticeships',
+    'Healthcare & Community Clinics',
+    'Transport, Roads & Logistics',
+    'Local Markets, Trade & Cooperatives',
+    'Technology, Connectivity & Digital Tools',
+    'Waste Management & Recycling',
+    'Housing & Community Infrastructure',
+    'Other Practical Prosperity Initiative',
+  ];
 
-  // Simulated network latency for realistic button/loading feedback
-  await new Promise((resolve) => setTimeout(resolve, 420));
+  // Client-side mirror of server-side non-political policy (server always enforces authoritatively)
+  const POLITICAL_RULE_GROUPS = [
+    {
+      category: 'Political Topics & Partisanship',
+      patterns: [
+        /\bpolitic(?:s|al|ally|ian|ians|ized|izing|isation|ization)\b/i,
+        /\bgeopolitic(?:s|al|ally)\b/i,
+        /\bpartisan(?:ship)?\b/i,
+        /\bbipartisan\b/i,
+        /\bpolitical\s+part(?:y|ies)\b/i,
+        /\b(?:ruling|opposition|coalition|nationalist|populist|marxist|socialist|communist|fascist|conservative|liberal|neoliberal)\s+(?:part(?:y|ies)|movement|agenda|faction|bloc|wing)\b/i,
+        /\b(?:left[\s-]?wing|right[\s-]?wing|far[\s-]?left|far[\s-]?right)\b/i,
+        /\b(?:socialism|communism|marxism|fascism|authoritarianism|dictatorship|totalitarianism)\b/i,
+        /\b(?:politique|politiques|parti\s+politique|política|partido\s+político|politik|politische|partei)\b/i,
+      ],
+    },
+    {
+      category: 'Elections, Voting & Campaigns',
+      patterns: [
+        /\belection(?:s|eering)?\b/i,
+        /\belectoral\b/i,
+        /\b(?:vote|voting|voter|voters|ballot|ballots)\s+(?:for|out|against|in|box|boxes|campaign|reform|registration|rigging|fraud)\b/i,
+        /\b(?:vote\s+him|vote\s+her|vote\s+them|cast\s+(?:a|your)\s+ballot|rigged\s+election)\b/i,
+        /\breferendum(?:s)?\b/i,
+        /\bpolling\s+(?:station|unit|booth)s?\b/i,
+        /\b(?:presidential|parliamentary|senatorial|gubernatorial|mayoral|general|primary)\s+(?:race|campaign|candidate|debate|poll|vote)s?\b/i,
+        /\brun\s+for\s+(?:office|president|parliament|senate|governor|mayor)\b/i,
+        /\b(?:élection|élections|scrutin|eleição|eleições|wahl|wahlen|wahlkampf)\b/i,
+      ],
+    },
+    {
+      category: 'Politicians, Parties & State Office',
+      patterns: [
+        /\b(?:president|presidency|presidential|prime\s+minister|head\s+of\s+state|chancellor|vice\s+president)\b/i,
+        /\b(?:parliament|parliamentary|parliamentarian|senate|senator|senators|congress|congressman|congresswoman|lawmaker|lawmakers|legislator|legislators|legislature|national\s+assembly)\b/i,
+        /\b(?:cabinet\s+minister|foreign\s+minister|finance\s+minister|minister\s+of|ministry\s+of|governor|governorship|mayor|mayoral)\b/i,
+        /\b(?:government\s+(?:reform|corruption|officials|policy|policies|collapse|failure|change|overthrow|shutdown|funding|subsidy|intervention|should|must)|the\s+government|our\s+government|african\s+governments)\b/i,
+        /\b(?:state\s+house|house\s+of\s+representatives|members?\s+of\s+parliament)\b/i,
+        /\b(?:président|gouvernement|parlement|ministre|député|sénateur|governo|regierung|bundestag)\b/i,
+        /\b(?:ZANU[\s-]?PF|PASTEF|FRELIMO|SWAPO|MPLA|RENAMO|UDPS|RPF|NRM|ANC\s+party|EFF\s+party|APC\s+party|PDP\s+party|NDC\s+party|NPP\s+party|ODM\s+party|UDA\s+party)\b/i,
+      ],
+    },
+    {
+      category: 'Regime Change, Coups, Protests & Lobbying',
+      patterns: [
+        /\b(?:coup|coups|coup\s+d['’]?\s*[eé]tat|military\s+junta|junta|military\s+takeover|military\s+rule)\b/i,
+        /\b(?:regime\s+change|topple\s+the\s+regime|overthrow\s+(?:the|our)|impeach(?:ment)?)\b/i,
+        /\b(?:political\s+protest|street\s+protest|protest(?:s|ing|ers)?\s+against|demonstration(?:s)?\s+against|riot(?:s|ing)?|insurrection|rebellion|uprising)\b/i,
+        /\b(?:lobby(?:ing|ist|ists)?|legislation|pass\s+a\s+law|change\s+the\s+law|amend\s+the\s+constitution|constitutional\s+(?:reform|amendment|crisis))\b/i,
+        /\b(?:economic\s+sanctions|diplomatic\s+(?:ties|relations|pressure)|foreign\s+policy|treaty\s+negotiation|united\s+nations\s+resolution|african\s+union\s+summit)\b/i,
+        /\b(?:manifestation\s+politique|coup\s+d['’]état)\b/i,
+      ],
+    },
+  ];
 
-  const memberId = 'BBA-' + Math.random().toString(36).substring(2, 8).toUpperCase();
+  function checkNonPoliticalPolicy(fields) {
+    const combined = [
+      fields?.title || '',
+      fields?.description || '',
+      fields?.directImpact || '',
+      fields?.sector || '',
+    ].join('\n');
 
-  try {
-    const existing = JSON.parse(window.localStorage.getItem(STORAGE_KEY) || '[]');
-    existing.push({ memberId, ...record });
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(existing));
-  } catch (_) {
-    // Gracefully ignore storage restrictions (e.g. strict privacy modes)
+    const matchedCategories = [];
+    for (const group of POLITICAL_RULE_GROUPS) {
+      if (group.patterns.some((regex) => regex.test(combined))) {
+        matchedCategories.push(group.category);
+      }
+    }
+
+    if (matchedCategories.length > 0) {
+      return {
+        allowed: false,
+        matchedCategories,
+        reason:
+          'Political topics are not allowed on #buybackafrica. Please remove political references (politics, elections, politicians, parties, governments, or lobbying) and focus strictly on practical building, enterprise, skills, or infrastructure that brings prosperity directly to the people.',
+      };
+    }
+
+    return { allowed: true, matchedCategories: [], reason: null };
   }
 
-  return {
-    ok: true,
-    memberId,
-    record,
-  };
-}
+  async function apiRequest(path, options = {}) {
+    const response = await fetch(path, {
+      credentials: 'same-origin',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(options.headers || {}),
+      },
+      ...options,
+    });
 
-// Expose globally for main.js and future module consumers
-window.BuyBackAfricaAccount = {
-  createAccount,
-};
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || data.ok === false) {
+      const error = new Error(data.error || 'Request failed. Please try again.');
+      error.status = response.status;
+      error.code = data.code || null;
+      error.field = data.field || null;
+      error.email = data.email || null;
+      error.matchedCategories = data.matchedCategories || [];
+      error.retryAfterSeconds = data.retryAfterSeconds || null;
+      throw error;
+    }
+
+    return data;
+  }
+
+  async function createAccount(formData) {
+    return apiRequest('/api/auth/register', {
+      method: 'POST',
+      body: JSON.stringify({
+        fullName: String(formData.fullName || '').trim(),
+        email: String(formData.email || '').trim().toLowerCase(),
+        password: String(formData.password || ''),
+        country: String(formData.country || '').trim(),
+        isAfricanDescent: Boolean(formData.isAfricanDescent),
+      }),
+    });
+  }
+
+  async function verifyEmail(payload) {
+    return apiRequest('/api/auth/verify-email', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async function resendVerification(email) {
+    return apiRequest('/api/auth/resend-verification', {
+      method: 'POST',
+      body: JSON.stringify({ email: String(email || '').trim().toLowerCase() }),
+    });
+  }
+
+  async function signIn({ email, password }) {
+    return apiRequest('/api/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({
+        email: String(email || '').trim().toLowerCase(),
+        password: String(password || ''),
+      }),
+    });
+  }
+
+  async function signOut() {
+    return apiRequest('/api/auth/logout', { method: 'POST' });
+  }
+
+  async function getSession() {
+    return apiRequest('/api/auth/me', { method: 'GET' });
+  }
+
+  async function listSubmissions() {
+    return apiRequest('/api/submissions', { method: 'GET' });
+  }
+
+  async function createSubmission(payload) {
+    return apiRequest('/api/submissions', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async function deleteSubmission(id) {
+    return apiRequest(`/api/submissions/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    });
+  }
+
+  window.BuyBackAfricaAccount = {
+    PROPOSAL_CATEGORIES,
+    PROPOSAL_SECTORS,
+    checkNonPoliticalPolicy,
+    createAccount,
+    verifyEmail,
+    resendVerification,
+    signIn,
+    signOut,
+    getSession,
+    listSubmissions,
+    createSubmission,
+    deleteSubmission,
+  };
+})();

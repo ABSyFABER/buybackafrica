@@ -1,0 +1,296 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
+import worker from '../src/index.js';
+import { checkNonPoliticalPolicy } from '../src/lib/policy.js';
+
+/**
+ * Minimal D1-compatible adapter backed by Node 22's built-in SQLite engine.
+ */
+function createTestD1() {
+  const db = new DatabaseSync(':memory:');
+  const migrationSql = fs.readFileSync(
+    path.resolve(process.cwd(), 'migrations/0001_init.sql'),
+    'utf8'
+  );
+  db.exec(migrationSql);
+
+  function wrapStatement(sql, bound = []) {
+    return {
+      bind(...params) {
+        return wrapStatement(sql, params);
+      },
+      async first() {
+        const stmt = db.prepare(sql);
+        const row = stmt.get(...bound);
+        return row === undefined ? null : row;
+      },
+      async all() {
+        const stmt = db.prepare(sql);
+        const results = stmt.all(...bound);
+        return { results, success: true };
+      },
+      async run() {
+        const stmt = db.prepare(sql);
+        const info = stmt.run(...bound);
+        return { success: true, meta: { changes: Number(info.changes || 0) } };
+      },
+    };
+  }
+
+  return {
+    prepare(sql) {
+      return wrapStatement(sql, []);
+    },
+    async batch(statements) {
+      const results = [];
+      for (const stmt of statements) {
+        results.push(await stmt.run());
+      }
+      return results;
+    },
+  };
+}
+
+function makeEnv(overrides = {}) {
+  return {
+    DB: createTestD1(),
+    APP_ORIGIN: 'https://buybackafrica.buildandprotect.workers.dev',
+    SUPPORT_EMAIL: 'buybackafrica@proton.me',
+    ASSETS: {
+      async fetch() {
+        return new Response('<html>static ok</html>', {
+          headers: { 'Content-Type': 'text/html' },
+        });
+      },
+    },
+    ...overrides,
+  };
+}
+
+async function callApi(env, pathname, { method = 'GET', body, cookie } = {}) {
+  const headers = new Headers();
+  if (body !== undefined) {
+    headers.set('Content-Type', 'application/json');
+  }
+  if (cookie) {
+    headers.set('Cookie', cookie);
+  }
+  const req = new Request(`https://buybackafrica.buildandprotect.workers.dev${pathname}`, {
+    method,
+    headers,
+    body: body !== undefined ? JSON.stringify(body) : undefined,
+  });
+  const res = await worker.fetch(req, env);
+  const data = await res.json();
+  const setCookie = res.headers.get('Set-Cookie');
+  return { status: res.status, data, setCookie };
+}
+
+test('Non-political policy allows practical prosperity proposals and blocks political topics', () => {
+  const practicalIdeas = [
+    {
+      title: 'Solar-powered cold storage hubs for mango farmers in Casamance',
+      description:
+        'Build community-owned modular solar refrigeration units near rural farms so harvested mangoes and tomatoes stay fresh for local markets instead of spoiling.',
+      directImpact:
+        'Farmers cut post-harvest losses by half and keep direct income inside their villages.',
+    },
+    {
+      title: 'Local cashew nutshell liquid (CNSL) refining cooperatives',
+      description:
+        'Improve village-level extraction and filtering of cashew nutshell liquid to supply low-cost diesel substitute for agricultural tractors and grain mills.',
+      directImpact:
+        'Workers and farmers save up to 70 percent on local fuel and transport expenses.',
+    },
+    {
+      title: 'Community public toilets, clean boreholes, and fish ponds',
+      description:
+        'Implement a local trades apprenticeship building durable wells, sanitation blocks, and aquaculture ponds funded through the Community Development Fund.',
+      directImpact:
+        'Families gain clean drinking water, dignified sanitation, and local protein supply.',
+    },
+  ];
+
+  for (const idea of practicalIdeas) {
+    const result = checkNonPoliticalPolicy(idea);
+    assert.equal(result.allowed, true, `Expected practical idea to be allowed: ${idea.title}`);
+  }
+
+  const politicalIdeas = [
+    {
+      title: 'Form a new political party before the 2027 election',
+      description: 'We should campaign and vote out the ruling party across the country.',
+      directImpact: 'Electing new lawmakers in parliament will fix things.',
+    },
+    {
+      title: 'Lobby the president and cabinet ministers to pass a law',
+      description: 'Organize street protests against the government until they amend the constitution.',
+      directImpact: 'Regime change will help.',
+    },
+    {
+      title: 'Réforme du gouvernement et élections présidentielles',
+      description: 'Il faut créer un parti politique pour gagner les élections au parlement.',
+      directImpact: 'Changer le président.',
+    },
+  ];
+
+  for (const idea of politicalIdeas) {
+    const result = checkNonPoliticalPolicy(idea);
+    assert.equal(result.allowed, false, `Expected political idea to be blocked: ${idea.title}`);
+    assert.ok(result.matchedCategories.length > 0);
+  }
+});
+
+test('Full account lifecycle: mandatory email confirmation + prosperity proposals + policy enforcement', async () => {
+  const env = makeEnv();
+
+  // 1. Register new account
+  const reg = await callApi(env, '/api/auth/register', {
+    method: 'POST',
+    body: {
+      fullName: 'Aminata Diallo',
+      email: 'aminata@example.com',
+      password: 'StrongPassword123!',
+      country: 'Senegal',
+      isAfricanDescent: true,
+    },
+  });
+
+  assert.equal(reg.status, 201);
+  assert.equal(reg.data.ok, true);
+  assert.equal(reg.data.requiresEmailConfirmation, true);
+  assert.match(reg.data.memberId, /^BBA-[A-Z0-9]{6}$/);
+  assert.equal(reg.data.deliveryMode, 'preview');
+  assert.match(reg.data.verificationPreview.code, /^\d{6}$/);
+
+  // 2. Unconfirmed account MUST NOT be allowed to sign in
+  const blockedLogin = await callApi(env, '/api/auth/login', {
+    method: 'POST',
+    body: { email: 'aminata@example.com', password: 'StrongPassword123!' },
+  });
+  assert.equal(blockedLogin.status, 403);
+  assert.equal(blockedLogin.data.code, 'EMAIL_NOT_VERIFIED');
+
+  // 3. Unauthenticated request MUST NOT submit proposals
+  const unauthSubmit = await callApi(env, '/api/submissions', {
+    method: 'POST',
+    body: {
+      category: 'build',
+      title: 'Local cocoa workshop',
+      region: 'Ghana',
+      sector: 'Agriculture & Local Refining',
+      description: 'Build a community-owned cocoa roasting and chocolate packaging workshop.',
+      directImpact: 'Farmers earn higher value from finished chocolate rather than raw beans.',
+      nonPoliticalConfirmed: true,
+    },
+  });
+  assert.equal(unauthSubmit.status, 401);
+
+  // 4. Wrong confirmation code fails
+  const wrongCode = await callApi(env, '/api/auth/verify-email', {
+    method: 'POST',
+    body: { email: 'aminata@example.com', code: '999999' },
+  });
+  if (reg.data.verificationPreview.code !== '999999') {
+    assert.equal(wrongCode.status, 400);
+  }
+
+  // 5. Confirm email with valid 6-digit code
+  const verified = await callApi(env, '/api/auth/verify-email', {
+    method: 'POST',
+    body: {
+      email: 'aminata@example.com',
+      code: reg.data.verificationPreview.code,
+    },
+  });
+  assert.equal(verified.status, 200);
+  assert.equal(verified.data.ok, true);
+  assert.equal(verified.data.account.emailVerified, true);
+  assert.ok(verified.setCookie && verified.setCookie.includes('bba_session='));
+
+  const sessionCookie = verified.setCookie.split(';')[0];
+
+  // 6. Session check returns verified account
+  const me = await callApi(env, '/api/auth/me', { cookie: sessionCookie });
+  assert.equal(me.status, 200);
+  assert.equal(me.data.authenticated, true);
+  assert.equal(me.data.account.email, 'aminata@example.com');
+
+  // 7. Submit a political proposal -> strictly rejected (422)
+  const politicalSubmit = await callApi(env, '/api/submissions', {
+    method: 'POST',
+    cookie: sessionCookie,
+    body: {
+      category: 'do',
+      title: 'Support opposition political party in the presidential election',
+      region: 'Senegal',
+      sector: 'Other Practical Prosperity Initiative',
+      description:
+        'We should organize a political campaign and lobby parliament to change the president in the next election.',
+      directImpact: 'New politicians might create better laws for citizens.',
+      nonPoliticalConfirmed: true,
+    },
+  });
+  assert.equal(politicalSubmit.status, 422);
+  assert.equal(politicalSubmit.data.code, 'POLITICAL_CONTENT_BLOCKED');
+
+  // 8. Submit valid practical proposals across all 4 categories
+  const validCategories = ['improve', 'implement', 'build', 'do'];
+  const createdIds = [];
+  for (const cat of validCategories) {
+    const sub = await callApi(env, '/api/submissions', {
+      method: 'POST',
+      cookie: sessionCookie,
+      body: {
+        category: cat,
+        title: `Practical ${cat} initiative for local village workshops`,
+        region: 'Senegal',
+        sector: 'Agriculture & Local Refining',
+        description:
+          'Establish worker-owned local grain milling, cashew shell fuel processing, and solar cold storage cooperatives managed directly by village tradespeople.',
+        directImpact:
+          'Keeps profits inside the village, raises worker household income past the $800 self-sufficiency threshold, and cuts transport costs.',
+        nonPoliticalConfirmed: true,
+      },
+    });
+    assert.equal(sub.status, 201, `Expected category ${cat} to succeed`);
+    assert.match(sub.data.submission.referenceCode, /^PRO-[A-Z0-9]{6}$/);
+    createdIds.push(sub.data.submission.id);
+  }
+
+  // 9. List member proposals
+  const list = await callApi(env, '/api/submissions', { cookie: sessionCookie });
+  assert.equal(list.status, 200);
+  assert.equal(list.data.total, 4);
+  assert.equal(list.data.countsByCategory.improve, 1);
+  assert.equal(list.data.countsByCategory.implement, 1);
+  assert.equal(list.data.countsByCategory.build, 1);
+  assert.equal(list.data.countsByCategory.do, 1);
+
+  // 10. Withdraw one proposal
+  const del = await callApi(env, `/api/submissions/${createdIds[0]}`, {
+    method: 'DELETE',
+    cookie: sessionCookie,
+  });
+  assert.equal(del.status, 200);
+
+  const listAfterDel = await callApi(env, '/api/submissions', { cookie: sessionCookie });
+  assert.equal(listAfterDel.data.total, 3);
+
+  // 11. Sign out and sign back in with confirmed account
+  const logout = await callApi(env, '/api/auth/logout', {
+    method: 'POST',
+    cookie: sessionCookie,
+  });
+  assert.equal(logout.status, 200);
+
+  const loginAgain = await callApi(env, '/api/auth/login', {
+    method: 'POST',
+    body: { email: 'aminata@example.com', password: 'StrongPassword123!' },
+  });
+  assert.equal(loginAgain.status, 200);
+  assert.equal(loginAgain.data.account.emailVerified, true);
+});

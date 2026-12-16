@@ -915,18 +915,19 @@
       <svg preserveAspectRatio="none"><rect width="100%" height="20" fill="url(#african-line-pattern)" /></svg>
     </div>
 
-    <!-- ==================== SECTION 8: JOIN THE MOVEMENT (SIGNUP FLOW) ==================== -->
+    <!-- ==================== SECTION 8: JOIN THE MOVEMENT & MEMBER ACCOUNT PORTAL ==================== -->
     <section class="section join-section" id="join" aria-labelledby="join-heading">
       <div class="container">
-        <div class="join-grid">
+        <!-- SIGNED-OUT VIEW: Registration, Sign In & Mandatory Email Confirmation -->
+        <div class="join-grid" id="account-auth-view">
           <div class="join-pitch reveal">
             <div class="section-meta">
               <span class="section-num" aria-hidden="true">07</span>
-              <span class="section-eyebrow">Join the Movement</span>
+              <span class="section-eyebrow">Member Account &amp; Prosperity Proposals</span>
             </div>
             <h2 class="section-title" id="join-heading">Be Part of the Buyback</h2>
             <p class="section-lead">
-              Create a free account to receive exclusive progress reports on the movement, member-only event invitations, and insider updates before anyone else hears them.
+              Open a free account, confirm your email address, and submit what you see should be improved, better implemented, built, or done in Africa to bring prosperity directly to the people — strictly non-political.
             </p>
 
             <ul class="join-benefits" aria-label="Member benefits">
@@ -934,19 +935,25 @@
                 <svg class="join-benefit__icon" viewBox="0 0 24 24" aria-hidden="true">
                   <polyline points="20 6 9 17 4 12" />
                 </svg>
-                <span>Exclusive progress reports on the movement</span>
+                <span>Submit practical proposals for what should be improved, better implemented, built, or done in Africa</span>
               </li>
               <li class="join-benefit">
                 <svg class="join-benefit__icon" viewBox="0 0 24 24" aria-hidden="true">
                   <polyline points="20 6 9 17 4 12" />
                 </svg>
-                <span>Early invitations to member events</span>
+                <span>Email-verified member account — every voice and proposal comes from a real person</span>
               </li>
               <li class="join-benefit">
                 <svg class="join-benefit__icon" viewBox="0 0 24 24" aria-hidden="true">
                   <polyline points="20 6 9 17 4 12" />
                 </svg>
-                <span>Insider information before public announcements</span>
+                <span>Exclusive progress reports on the movement &amp; early event invitations</span>
+              </li>
+              <li class="join-benefit">
+                <svg class="join-benefit__icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <polyline points="20 6 9 17 4 12" />
+                </svg>
+                <span>Strictly non-political — focused solely on direct economic prosperity for the people</span>
               </li>
             </ul>
           </div>
@@ -954,138 +961,622 @@
           <div class="join-form-panel reveal reveal-delay-1">
             <p class="join-manifesto-line">There is no political solution. There is a system.</p>
 
-            <!-- Account Creation Form -->
-            <form class="signup-form" id="join-form" novalidate>
-              <div class="form-field">
-                <label class="form-label" for="signup-name">Full Name</label>
-                <input
-                  class="form-input"
-                  type="text"
-                  id="signup-name"
-                  name="fullName"
-                  autocomplete="name"
-                  placeholder="Enter your full name"
-                  required
-                />
-                <span class="form-error" id="error-name" role="alert"></span>
-              </div>
-
-              <div class="form-field">
-                <label class="form-label" for="signup-email">Email Address</label>
-                <input
-                  class="form-input"
-                  type="email"
-                  id="signup-email"
-                  name="email"
-                  autocomplete="email"
-                  placeholder="you@example.com"
-                  required
-                />
-                <span class="form-error" id="error-email" role="alert"></span>
-              </div>
-
-              <div class="form-field">
-                <label class="form-label" for="signup-country">Country / Region</label>
-                <select class="form-select" id="signup-country" name="country" required>
-                  <option value="" disabled selected>Select country or region</option>
-                  <optgroup label="Africa">
-                    <option value="Algeria">Algeria</option>
-                    <option value="Angola">Angola</option>
-                    <option value="Benin">Benin</option>
-                    <option value="Botswana">Botswana</option>
-                    <option value="Burkina Faso">Burkina Faso</option>
-                    <option value="Burundi">Burundi</option>
-                    <option value="Cabo Verde">Cabo Verde</option>
-                    <option value="Cameroon">Cameroon</option>
-                    <option value="Central African Republic">Central African Republic</option>
-                    <option value="Chad">Chad</option>
-                    <option value="Comoros">Comoros</option>
-                    <option value="Congo (Brazzaville)">Congo (Republic)</option>
-                    <option value="Congo (DRC)">Congo (Democratic Republic)</option>
-                    <option value="Cote d'Ivoire">Côte d'Ivoire</option>
-                    <option value="Djibouti">Djibouti</option>
-                    <option value="Egypt">Egypt</option>
-                    <option value="Equatorial Guinea">Equatorial Guinea</option>
-                    <option value="Eritrea">Eritrea</option>
-                    <option value="Eswatini">Eswatini</option>
-                    <option value="Ethiopia">Ethiopia</option>
-                    <option value="Gabon">Gabon</option>
-                    <option value="Gambia">Gambia</option>
-                    <option value="Ghana">Ghana</option>
-                    <option value="Guinea">Guinea</option>
-                    <option value="Guinea-Bissau">Guinea-Bissau</option>
-                    <option value="Kenya">Kenya</option>
-                    <option value="Lesotho">Lesotho</option>
-                    <option value="Liberia">Liberia</option>
-                    <option value="Libya">Libya</option>
-                    <option value="Madagascar">Madagascar</option>
-                    <option value="Malawi">Malawi</option>
-                    <option value="Mali">Mali</option>
-                    <option value="Mauritania">Mauritania</option>
-                    <option value="Mauritius">Mauritius</option>
-                    <option value="Morocco">Morocco</option>
-                    <option value="Mozambique">Mozambique</option>
-                    <option value="Namibia">Namibia</option>
-                    <option value="Niger">Niger</option>
-                    <option value="Nigeria">Nigeria</option>
-                    <option value="Rwanda">Rwanda</option>
-                    <option value="Sao Tome and Principe">São Tomé and Príncipe</option>
-                    <option value="Senegal">Senegal</option>
-                    <option value="Seychelles">Seychelles</option>
-                    <option value="Sierra Leone">Sierra Leone</option>
-                    <option value="Somalia">Somalia</option>
-                    <option value="South Africa">South Africa</option>
-                    <option value="South Sudan">South Sudan</option>
-                    <option value="Sudan">Sudan</option>
-                    <option value="Tanzania">Tanzania</option>
-                    <option value="Togo">Togo</option>
-                    <option value="Tunisia">Tunisia</option>
-                    <option value="Uganda">Uganda</option>
-                    <option value="Zambia">Zambia</option>
-                    <option value="Zimbabwe">Zimbabwe</option>
-                  </optgroup>
-                  <optgroup label="Diaspora &amp; Global Regions">
-                    <option value="Diaspora - United Kingdom">United Kingdom (Diaspora)</option>
-                    <option value="Diaspora - United States">United States (Diaspora)</option>
-                    <option value="Diaspora - France">France (Diaspora)</option>
-                    <option value="Diaspora - Germany">Germany (Diaspora)</option>
-                    <option value="Diaspora - Canada">Canada (Diaspora)</option>
-                    <option value="Diaspora - Caribbean">Caribbean (Diaspora)</option>
-                    <option value="Diaspora - Brazil / South America">Brazil / South America (Diaspora)</option>
-                    <option value="Diaspora - Netherlands / Belgium">Netherlands / Belgium (Diaspora)</option>
-                    <option value="Diaspora - Other Europe">Other Europe (Diaspora)</option>
-                    <option value="Other Global">Other Global Region</option>
-                  </optgroup>
-                </select>
-                <span class="form-error" id="error-country" role="alert"></span>
-              </div>
-
-              <label class="form-checkbox" for="signup-diaspora">
-                <input type="checkbox" id="signup-diaspora" name="isAfricanDescent" />
-                <span class="form-checkbox__text">I am of African descent / part of the diaspora.</span>
-              </label>
-
-              <button type="submit" class="btn btn--primary btn--full" id="signup-submit-btn">
-                Create Your Account
+            <!-- Account Auth Mode Tabs -->
+            <div class="account-tabs" role="tablist" aria-label="Account access">
+              <button
+                type="button"
+                class="account-tab is-active"
+                id="tab-register"
+                role="tab"
+                aria-selected="true"
+                aria-controls="panel-register"
+                data-auth-tab="register"
+              >
+                Create Account
               </button>
-
-              <p class="form-trust">We'll never spam you. Unsubscribe anytime.</p>
-            </form>
-
-            <!-- Success State -->
-            <div class="signup-success" id="signup-success" role="status" aria-live="polite">
-              <div class="signup-success__badge" aria-hidden="true">
-                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <polyline points="20 6 9 17 4 12" />
-                </svg>
-              </div>
-              <h3 class="signup-success__title">Welcome to the movement. Exclusive updates are on their way.</h3>
-              <p class="signup-success__meta" id="signup-success-detail">
-                Your member account is registered. Watch your inbox for progress reports, early event invitations, and insider dispatches.
-              </p>
-              <button type="button" class="signup-success__reset" id="signup-reset-btn">
-                Register another account
+              <button
+                type="button"
+                class="account-tab"
+                id="tab-login"
+                role="tab"
+                aria-selected="false"
+                aria-controls="panel-login"
+                data-auth-tab="login"
+              >
+                Sign In
               </button>
+              <button
+                type="button"
+                class="account-tab"
+                id="tab-verify"
+                role="tab"
+                aria-selected="false"
+                aria-controls="panel-verify"
+                data-auth-tab="verify"
+              >
+                Confirm Email
+              </button>
+            </div>
+
+            <!-- Global Auth Status / Banner -->
+            <div class="account-alert" id="auth-global-alert" role="status" aria-live="polite" hidden></div>
+
+            <!-- TAB PANEL 1: Create Account -->
+            <div class="auth-panel is-active" id="panel-register" role="tabpanel" aria-labelledby="tab-register">
+              <form class="signup-form" id="join-form" novalidate>
+                <div class="form-field">
+                  <label class="form-label" for="signup-name">Full Name</label>
+                  <input
+                    class="form-input"
+                    type="text"
+                    id="signup-name"
+                    name="fullName"
+                    autocomplete="name"
+                    placeholder="Enter your full name"
+                    required
+                  />
+                  <span class="form-error" id="error-name" role="alert"></span>
+                </div>
+
+                <div class="form-field">
+                  <label class="form-label" for="signup-email">Email Address <span class="form-label__note">(Confirmation Required)</span></label>
+                  <input
+                    class="form-input"
+                    type="email"
+                    id="signup-email"
+                    name="email"
+                    autocomplete="email"
+                    placeholder="you@example.com"
+                    required
+                  />
+                  <span class="form-error" id="error-email" role="alert"></span>
+                </div>
+
+                <div class="form-field">
+                  <label class="form-label" for="signup-password">Password <span class="form-label__note">(Min. 8 Characters)</span></label>
+                  <div class="input-password-wrap">
+                    <input
+                      class="form-input"
+                      type="password"
+                      id="signup-password"
+                      name="password"
+                      autocomplete="new-password"
+                      placeholder="Create a secure password"
+                      minlength="8"
+                      required
+                    />
+                    <button
+                      type="button"
+                      class="password-toggle"
+                      data-toggle-password="signup-password"
+                      aria-label="Show password"
+                    >
+                      Show
+                    </button>
+                  </div>
+                  <span class="form-error" id="error-password" role="alert"></span>
+                </div>
+
+                <div class="form-field">
+                  <label class="form-label" for="signup-country">Country / Region</label>
+                  <select class="form-select" id="signup-country" name="country" required>
+                    <option value="" disabled selected>Select country or region</option>
+                    <optgroup label="Africa">
+                      <option value="Algeria">Algeria</option>
+                      <option value="Angola">Angola</option>
+                      <option value="Benin">Benin</option>
+                      <option value="Botswana">Botswana</option>
+                      <option value="Burkina Faso">Burkina Faso</option>
+                      <option value="Burundi">Burundi</option>
+                      <option value="Cabo Verde">Cabo Verde</option>
+                      <option value="Cameroon">Cameroon</option>
+                      <option value="Central African Republic">Central African Republic</option>
+                      <option value="Chad">Chad</option>
+                      <option value="Comoros">Comoros</option>
+                      <option value="Congo (Brazzaville)">Congo (Republic)</option>
+                      <option value="Congo (DRC)">Congo (Democratic Republic)</option>
+                      <option value="Cote d'Ivoire">Côte d'Ivoire</option>
+                      <option value="Djibouti">Djibouti</option>
+                      <option value="Egypt">Egypt</option>
+                      <option value="Equatorial Guinea">Equatorial Guinea</option>
+                      <option value="Eritrea">Eritrea</option>
+                      <option value="Eswatini">Eswatini</option>
+                      <option value="Ethiopia">Ethiopia</option>
+                      <option value="Gabon">Gabon</option>
+                      <option value="Gambia">Gambia</option>
+                      <option value="Ghana">Ghana</option>
+                      <option value="Guinea">Guinea</option>
+                      <option value="Guinea-Bissau">Guinea-Bissau</option>
+                      <option value="Kenya">Kenya</option>
+                      <option value="Lesotho">Lesotho</option>
+                      <option value="Liberia">Liberia</option>
+                      <option value="Libya">Libya</option>
+                      <option value="Madagascar">Madagascar</option>
+                      <option value="Malawi">Malawi</option>
+                      <option value="Mali">Mali</option>
+                      <option value="Mauritania">Mauritania</option>
+                      <option value="Mauritius">Mauritius</option>
+                      <option value="Morocco">Morocco</option>
+                      <option value="Mozambique">Mozambique</option>
+                      <option value="Namibia">Namibia</option>
+                      <option value="Niger">Niger</option>
+                      <option value="Nigeria">Nigeria</option>
+                      <option value="Rwanda">Rwanda</option>
+                      <option value="Sao Tome and Principe">São Tomé and Príncipe</option>
+                      <option value="Senegal">Senegal</option>
+                      <option value="Seychelles">Seychelles</option>
+                      <option value="Sierra Leone">Sierra Leone</option>
+                      <option value="Somalia">Somalia</option>
+                      <option value="South Africa">South Africa</option>
+                      <option value="South Sudan">South Sudan</option>
+                      <option value="Sudan">Sudan</option>
+                      <option value="Tanzania">Tanzania</option>
+                      <option value="Togo">Togo</option>
+                      <option value="Tunisia">Tunisia</option>
+                      <option value="Uganda">Uganda</option>
+                      <option value="Zambia">Zambia</option>
+                      <option value="Zimbabwe">Zimbabwe</option>
+                    </optgroup>
+                    <optgroup label="Diaspora &amp; Global Regions">
+                      <option value="Diaspora - United Kingdom">United Kingdom (Diaspora)</option>
+                      <option value="Diaspora - United States">United States (Diaspora)</option>
+                      <option value="Diaspora - France">France (Diaspora)</option>
+                      <option value="Diaspora - Germany">Germany (Diaspora)</option>
+                      <option value="Diaspora - Canada">Canada (Diaspora)</option>
+                      <option value="Diaspora - Caribbean">Caribbean (Diaspora)</option>
+                      <option value="Diaspora - Brazil / South America">Brazil / South America (Diaspora)</option>
+                      <option value="Diaspora - Netherlands / Belgium">Netherlands / Belgium (Diaspora)</option>
+                      <option value="Diaspora - Other Europe">Other Europe (Diaspora)</option>
+                      <option value="Other Global">Other Global Region</option>
+                    </optgroup>
+                  </select>
+                  <span class="form-error" id="error-country" role="alert"></span>
+                </div>
+
+                <label class="form-checkbox" for="signup-diaspora">
+                  <input type="checkbox" id="signup-diaspora" name="isAfricanDescent" />
+                  <span class="form-checkbox__text">I am of African descent / part of the diaspora.</span>
+                </label>
+
+                <button type="submit" class="btn btn--primary btn--full" id="signup-submit-btn">
+                  Create Account &amp; Send Confirmation
+                </button>
+
+                <p class="form-trust">You must confirm your email address before your account activates. No spam, ever.</p>
+              </form>
+            </div>
+
+            <!-- TAB PANEL 2: Sign In -->
+            <div class="auth-panel" id="panel-login" role="tabpanel" aria-labelledby="tab-login" hidden>
+              <form class="signup-form" id="login-form" novalidate>
+                <div class="form-field">
+                  <label class="form-label" for="login-email">Email Address</label>
+                  <input
+                    class="form-input"
+                    type="email"
+                    id="login-email"
+                    name="email"
+                    autocomplete="email"
+                    placeholder="you@example.com"
+                    required
+                  />
+                  <span class="form-error" id="error-login-email" role="alert"></span>
+                </div>
+
+                <div class="form-field">
+                  <label class="form-label" for="login-password">Password</label>
+                  <div class="input-password-wrap">
+                    <input
+                      class="form-input"
+                      type="password"
+                      id="login-password"
+                      name="password"
+                      autocomplete="current-password"
+                      placeholder="Enter your password"
+                      required
+                    />
+                    <button
+                      type="button"
+                      class="password-toggle"
+                      data-toggle-password="login-password"
+                      aria-label="Show password"
+                    >
+                      Show
+                    </button>
+                  </div>
+                  <span class="form-error" id="error-login-password" role="alert"></span>
+                </div>
+
+                <div class="unverified-callout" id="login-unverified-callout" hidden>
+                  <p class="unverified-callout__text">
+                    This email address has not been confirmed yet. Confirm your email to unlock your account.
+                  </p>
+                  <button type="button" class="btn btn--outline btn--sm" id="login-go-verify-btn">
+                    Confirm Email Now
+                  </button>
+                </div>
+
+                <button type="submit" class="btn btn--primary btn--full" id="login-submit-btn">
+                  Sign In to Member Account
+                </button>
+
+                <p class="form-trust">Only email-confirmed accounts can sign in and submit proposals.</p>
+              </form>
+            </div>
+
+            <!-- TAB PANEL 3: Mandatory Email Confirmation -->
+            <div class="auth-panel" id="panel-verify" role="tabpanel" aria-labelledby="tab-verify" hidden>
+              <div class="verify-intro">
+                <span class="verify-intro__eyebrow">Step 2 · Email Confirmation Required</span>
+                <h3 class="verify-intro__title">Confirm Your Email Address</h3>
+                <p class="verify-intro__desc" id="verify-intro-desc">
+                  Enter the 6-digit confirmation code sent to your email address (or click the confirmation link in your email) to activate your account.
+                </p>
+              </div>
+
+              <!-- Transparent Preview Box when email provider secret is not yet configured -->
+              <div class="verify-preview-box" id="verify-preview-box" hidden>
+                <span class="verify-preview-box__tag">Confirmation Preview Mode</span>
+                <p class="verify-preview-box__note">
+                  Live inbox email delivery activates once a transactional email key (Brevo, Resend, or Cloudflare Email) is connected. Use your generated confirmation code or link below to complete email verification now:
+                </p>
+                <div class="verify-preview-box__code-row">
+                  <span class="verify-preview-box__label">6-Digit Code:</span>
+                  <code class="verify-preview-box__code" id="verify-preview-code">------</code>
+                </div>
+                <div class="verify-preview-box__actions">
+                  <button type="button" class="btn btn--primary btn--sm" id="verify-preview-link-btn">
+                    Confirm via Verification Link
+                  </button>
+                </div>
+              </div>
+
+              <form class="signup-form" id="verify-form" novalidate>
+                <div class="form-field">
+                  <label class="form-label" for="verify-email">Email Address</label>
+                  <input
+                    class="form-input"
+                    type="email"
+                    id="verify-email"
+                    name="email"
+                    autocomplete="email"
+                    placeholder="you@example.com"
+                    required
+                  />
+                  <span class="form-error" id="error-verify-email" role="alert"></span>
+                </div>
+
+                <div class="form-field">
+                  <label class="form-label" for="verify-code">6-Digit Confirmation Code</label>
+                  <input
+                    class="form-input form-input--code"
+                    type="text"
+                    id="verify-code"
+                    name="code"
+                    inputmode="numeric"
+                    autocomplete="one-time-code"
+                    maxlength="6"
+                    placeholder="000000"
+                    required
+                  />
+                  <span class="form-error" id="error-verify-code" role="alert"></span>
+                </div>
+
+                <button type="submit" class="btn btn--primary btn--full" id="verify-submit-btn">
+                  Confirm Email &amp; Activate Account
+                </button>
+
+                <div class="verify-secondary-actions">
+                  <button type="button" class="text-action-btn" id="verify-resend-btn">
+                    Resend confirmation email
+                  </button>
+                  <span class="verify-resend-status" id="verify-resend-status" aria-live="polite"></span>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+
+        <!-- SIGNED-IN VIEW: Confirmed Member Account Dashboard & Prosperity Proposal Portal -->
+        <div class="account-portal" id="account-portal-view" hidden>
+          <!-- Verified Member Identity Bar -->
+          <header class="portal-header">
+            <div class="portal-identity">
+              <div class="section-meta">
+                <span class="section-num" aria-hidden="true">07</span>
+                <span class="section-eyebrow">Verified Member Account</span>
+              </div>
+              <h2 class="portal-welcome" id="portal-member-name">Welcome, Member</h2>
+              <div class="portal-meta-row">
+                <span class="portal-badge portal-badge--verified">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                    <polyline points="20 6 9 17 4 12" />
+                  </svg>
+                  Email Confirmed
+                </span>
+                <span class="portal-meta-item" id="portal-member-email">member@example.com</span>
+                <span class="portal-meta-sep" aria-hidden="true">&middot;</span>
+                <span class="portal-meta-item" id="portal-member-id">BBA-000000</span>
+                <span class="portal-meta-sep" aria-hidden="true">&middot;</span>
+                <span class="portal-meta-item" id="portal-member-country">Africa</span>
+              </div>
+            </div>
+
+            <div class="portal-header-actions">
+              <div class="portal-stat-box">
+                <span class="portal-stat-box__num" id="portal-proposal-count">0</span>
+                <span class="portal-stat-box__label">Proposals Submitted</span>
+              </div>
+              <button type="button" class="btn btn--outline btn--sm" id="portal-logout-btn">
+                Sign Out
+              </button>
+            </div>
+          </header>
+
+          <!-- Two-Column Workspace: Submit Prosperity Proposal + Member Submissions -->
+          <div class="portal-grid">
+            <!-- Left: Submit a Prosperity Proposal -->
+            <div class="portal-panel portal-composer">
+              <div class="portal-panel__head">
+                <span class="portal-panel__eyebrow">Direct Prosperity Intake</span>
+                <h3 class="portal-panel__title">Submit an Action for Africa</h3>
+                <p class="portal-panel__desc">
+                  Share what you see should be improved, better implemented, built, or done in Africa to bring prosperity directly to the people.
+                </p>
+              </div>
+
+              <!-- Non-Political Rule Banner -->
+              <div class="policy-banner" role="note" aria-label="No political topics policy">
+                <div class="policy-banner__icon" aria-hidden="true">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                    <circle cx="12" cy="12" r="10" />
+                    <line x1="4.93" y1="4.93" x2="19.07" y2="19.07" />
+                  </svg>
+                </div>
+                <div class="policy-banner__body">
+                  <strong class="policy-banner__title">No Political Topics Allowed</strong>
+                  <p class="policy-banner__text">
+                    There is no political solution. Submissions mentioning political parties, elections, politicians, governments, lobbying, protests, or partisan debates are automatically rejected. Focus purely on practical building, enterprise, skills, and community prosperity.
+                  </p>
+                </div>
+              </div>
+
+              <!-- Proposal Submission Feedback Banner -->
+              <div class="account-alert" id="proposal-feedback-alert" role="status" aria-live="polite" hidden></div>
+
+              <form class="signup-form" id="proposal-form" novalidate>
+                <!-- Category Selector: 4 Action Types -->
+                <fieldset class="proposal-fieldset">
+                  <legend class="form-label">What Kind of Initiative Is This?</legend>
+                  <div class="proposal-type-grid" role="radiogroup" aria-label="Proposal type">
+                    <label class="proposal-type-card">
+                      <input type="radio" name="category" value="improve" checked />
+                      <span class="proposal-type-card__box">
+                        <span class="proposal-type-card__num">01</span>
+                        <span class="proposal-type-card__title">Should Be Improved</span>
+                        <span class="proposal-type-card__desc">Existing systems, workshops, or services in Africa that need upgrading</span>
+                      </span>
+                    </label>
+
+                    <label class="proposal-type-card">
+                      <input type="radio" name="category" value="implement" />
+                      <span class="proposal-type-card__box">
+                        <span class="proposal-type-card__num">02</span>
+                        <span class="proposal-type-card__title">Better Implemented</span>
+                        <span class="proposal-type-card__desc">Proven solutions or methods that could be executed better on the ground</span>
+                      </span>
+                    </label>
+
+                    <label class="proposal-type-card">
+                      <input type="radio" name="category" value="build" />
+                      <span class="proposal-type-card__box">
+                        <span class="proposal-type-card__num">03</span>
+                        <span class="proposal-type-card__title">Should Be Built</span>
+                        <span class="proposal-type-card__desc">Refineries, factories, cold storage, clinics, wells, energy, or facilities</span>
+                      </span>
+                    </label>
+
+                    <label class="proposal-type-card">
+                      <input type="radio" name="category" value="do" />
+                      <span class="proposal-type-card__box">
+                        <span class="proposal-type-card__num">04</span>
+                        <span class="proposal-type-card__title">Should Be Done</span>
+                        <span class="proposal-type-card__desc">Practical actions, cooperatives, or trades to create direct wealth</span>
+                      </span>
+                    </label>
+                  </div>
+                  <span class="form-error" id="error-proposal-category" role="alert"></span>
+                </fieldset>
+
+                <div class="form-field">
+                  <label class="form-label" for="proposal-title">Proposal Title</label>
+                  <input
+                    class="form-input"
+                    type="text"
+                    id="proposal-title"
+                    name="title"
+                    maxlength="140"
+                    placeholder="e.g., Village-owned solar cold storage for mango and tomato farmers"
+                    required
+                  />
+                  <span class="form-error" id="error-proposal-title" role="alert"></span>
+                </div>
+
+                <div class="form-row-two">
+                  <div class="form-field">
+                    <label class="form-label" for="proposal-region">African Country / Region</label>
+                    <select class="form-select" id="proposal-region" name="region" required>
+                      <option value="" disabled selected>Select region or nation</option>
+                      <optgroup label="Continental &amp; Regional">
+                        <option value="Pan-African (All of Africa)">Pan-African (All of Africa)</option>
+                        <option value="West Africa">West Africa</option>
+                        <option value="East Africa">East Africa</option>
+                        <option value="Central Africa">Central Africa</option>
+                        <option value="Southern Africa">Southern Africa</option>
+                        <option value="North Africa">North Africa</option>
+                      </optgroup>
+                      <optgroup label="African Nations">
+                        <option value="Algeria">Algeria</option>
+                        <option value="Angola">Angola</option>
+                        <option value="Benin">Benin</option>
+                        <option value="Botswana">Botswana</option>
+                        <option value="Burkina Faso">Burkina Faso</option>
+                        <option value="Burundi">Burundi</option>
+                        <option value="Cabo Verde">Cabo Verde</option>
+                        <option value="Cameroon">Cameroon</option>
+                        <option value="Central African Republic">Central African Republic</option>
+                        <option value="Chad">Chad</option>
+                        <option value="Comoros">Comoros</option>
+                        <option value="Congo (Republic)">Congo (Republic)</option>
+                        <option value="Congo (DRC)">Congo (Democratic Republic)</option>
+                        <option value="Côte d'Ivoire">Côte d'Ivoire</option>
+                        <option value="Djibouti">Djibouti</option>
+                        <option value="Egypt">Egypt</option>
+                        <option value="Equatorial Guinea">Equatorial Guinea</option>
+                        <option value="Eritrea">Eritrea</option>
+                        <option value="Eswatini">Eswatini</option>
+                        <option value="Ethiopia">Ethiopia</option>
+                        <option value="Gabon">Gabon</option>
+                        <option value="Gambia">Gambia</option>
+                        <option value="Ghana">Ghana</option>
+                        <option value="Guinea">Guinea</option>
+                        <option value="Guinea-Bissau">Guinea-Bissau</option>
+                        <option value="Kenya">Kenya</option>
+                        <option value="Lesotho">Lesotho</option>
+                        <option value="Liberia">Liberia</option>
+                        <option value="Libya">Libya</option>
+                        <option value="Madagascar">Madagascar</option>
+                        <option value="Malawi">Malawi</option>
+                        <option value="Mali">Mali</option>
+                        <option value="Mauritania">Mauritania</option>
+                        <option value="Mauritius">Mauritius</option>
+                        <option value="Morocco">Morocco</option>
+                        <option value="Mozambique">Mozambique</option>
+                        <option value="Namibia">Namibia</option>
+                        <option value="Niger">Niger</option>
+                        <option value="Nigeria">Nigeria</option>
+                        <option value="Rwanda">Rwanda</option>
+                        <option value="São Tomé and Príncipe">São Tomé and Príncipe</option>
+                        <option value="Senegal">Senegal</option>
+                        <option value="Seychelles">Seychelles</option>
+                        <option value="Sierra Leone">Sierra Leone</option>
+                        <option value="Somalia">Somalia</option>
+                        <option value="South Africa">South Africa</option>
+                        <option value="South Sudan">South Sudan</option>
+                        <option value="Sudan">Sudan</option>
+                        <option value="Tanzania">Tanzania</option>
+                        <option value="Togo">Togo</option>
+                        <option value="Tunisia">Tunisia</option>
+                        <option value="Uganda">Uganda</option>
+                        <option value="Zambia">Zambia</option>
+                        <option value="Zimbabwe">Zimbabwe</option>
+                      </optgroup>
+                    </select>
+                    <span class="form-error" id="error-proposal-region" role="alert"></span>
+                  </div>
+
+                  <div class="form-field">
+                    <label class="form-label" for="proposal-sector">Focus Area / Sector</label>
+                    <select class="form-select" id="proposal-sector" name="sector" required>
+                      <option value="" disabled selected>Select focus area</option>
+                      <option value="Agriculture &amp; Local Refining">Agriculture &amp; Local Refining</option>
+                      <option value="Gold &amp; Responsible Resource Ownership">Gold &amp; Responsible Resource Ownership</option>
+                      <option value="Local Energy &amp; Fuel Independence (e.g. CNSL / Solar)">Local Energy &amp; Fuel Independence (e.g. CNSL / Solar)</option>
+                      <option value="Clean Water &amp; Community Sanitation">Clean Water &amp; Community Sanitation</option>
+                      <option value="Manufacturing &amp; Local Industry">Manufacturing &amp; Local Industry</option>
+                      <option value="Practical Education, Trades &amp; Apprenticeships">Practical Education, Trades &amp; Apprenticeships</option>
+                      <option value="Healthcare &amp; Community Clinics">Healthcare &amp; Community Clinics</option>
+                      <option value="Transport, Roads &amp; Logistics">Transport, Roads &amp; Logistics</option>
+                      <option value="Local Markets, Trade &amp; Cooperatives">Local Markets, Trade &amp; Cooperatives</option>
+                      <option value="Technology, Connectivity &amp; Digital Tools">Technology, Connectivity &amp; Digital Tools</option>
+                      <option value="Waste Management &amp; Recycling">Waste Management &amp; Recycling</option>
+                      <option value="Housing &amp; Community Infrastructure">Housing &amp; Community Infrastructure</option>
+                      <option value="Other Practical Prosperity Initiative">Other Practical Prosperity Initiative</option>
+                    </select>
+                    <span class="form-error" id="error-proposal-sector" role="alert"></span>
+                  </div>
+                </div>
+
+                <div class="form-field">
+                  <div class="form-label-row">
+                    <label class="form-label" for="proposal-description">What Should Happen &amp; How</label>
+                    <span class="char-counter" id="proposal-description-count">0 / 2,500</span>
+                  </div>
+                  <textarea
+                    class="form-textarea"
+                    id="proposal-description"
+                    name="description"
+                    rows="4"
+                    maxlength="2500"
+                    placeholder="Describe the practical gap you see on the ground and what should be improved, better implemented, built, or done..."
+                    required
+                  ></textarea>
+                  <span class="form-error" id="error-proposal-description" role="alert"></span>
+                </div>
+
+                <div class="form-field">
+                  <div class="form-label-row">
+                    <label class="form-label" for="proposal-impact">How This Brings Prosperity Directly to the People</label>
+                    <span class="char-counter" id="proposal-impact-count">0 / 1,500</span>
+                  </div>
+                  <textarea
+                    class="form-textarea"
+                    id="proposal-impact"
+                    name="directImpact"
+                    rows="3"
+                    maxlength="1500"
+                    placeholder="Explain how workers, families, and local communities keep ownership, cut costs, or raise direct income..."
+                    required
+                  ></textarea>
+                  <span class="form-error" id="error-proposal-impact" role="alert"></span>
+                </div>
+
+                <!-- Live Non-Political Violation Warning -->
+                <div class="policy-violation-box" id="proposal-policy-violation" role="alert" hidden>
+                  <strong class="policy-violation-box__title">Non-Political Policy Notice</strong>
+                  <p class="policy-violation-box__text" id="proposal-policy-violation-text"></p>
+                </div>
+
+                <label class="form-checkbox" for="proposal-non-political">
+                  <input type="checkbox" id="proposal-non-political" name="nonPoliticalConfirmed" required />
+                  <span class="form-checkbox__text">
+                    I confirm this proposal contains <strong>no political topics</strong> and focuses strictly on practical actions that bring prosperity directly to the people of Africa.
+                  </span>
+                </label>
+                <span class="form-error" id="error-proposal-pledge" role="alert"></span>
+
+                <button type="submit" class="btn btn--primary btn--full" id="proposal-submit-btn">
+                  Submit Prosperity Proposal
+                </button>
+              </form>
+            </div>
+
+            <!-- Right: Member's Submitted Proposals -->
+            <div class="portal-panel portal-submissions">
+              <div class="portal-panel__head portal-panel__head--row">
+                <div>
+                  <span class="portal-panel__eyebrow">Your Contribution Log</span>
+                  <h3 class="portal-panel__title">Submitted Proposals</h3>
+                </div>
+                <span class="submissions-count-pill" id="submissions-count-pill">0 Total</span>
+              </div>
+
+              <div class="proposal-filters" role="group" aria-label="Filter your proposals by type">
+                <button type="button" class="filter-chip is-active" data-proposal-filter="all">All</button>
+                <button type="button" class="filter-chip" data-proposal-filter="improve">Improve</button>
+                <button type="button" class="filter-chip" data-proposal-filter="implement">Implement</button>
+                <button type="button" class="filter-chip" data-proposal-filter="build">Build</button>
+                <button type="button" class="filter-chip" data-proposal-filter="do">Do</button>
+              </div>
+
+              <div class="submissions-list" id="submissions-list" aria-live="polite">
+                <div class="submissions-empty" id="submissions-empty">
+                  <p class="submissions-empty__title">No proposals submitted yet.</p>
+                  <p class="submissions-empty__text">
+                    Use the form to submit what you see should be improved, better implemented, built, or done in Africa to bring prosperity directly to the people.
+                  </p>
+                </div>
+              </div>
             </div>
           </div>
         </div>

@@ -1,0 +1,20 @@
+{
+  "name": "buybackafrica",
+  "version": "1.0.0",
+  "description": "#buybackafrica — Countercyclical System landing site, member account portal, and non-political prosperity proposal platform",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "dev": "cf dev",
+    "build": "cf build",
+    "deploy": "cf deploy"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ABSyFABER/buybackafrica.git"
+  },
+  "devDependencies": {
+    "cf": "^1.1.0"
+  }
+}
