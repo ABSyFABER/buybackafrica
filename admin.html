@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Dashboard — #BUYBACKAFRICA</title>
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="theme-color" content="#0A0A0A" />
+  <link rel="icon" type="image/svg+xml" href="/assets/logos/favicon.svg" />
+  <link rel="icon" type="image/png" sizes="64x64" href="/assets/logos/favicon-64.png" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Montserrat:wght@300;400;500;600;700;800;900&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="/css/tokens.css" />
+  <link rel="stylesheet" href="/css/styles.css" />
+  <link rel="stylesheet" href="/css/admin.css" />
+</head>
+<body class="admin-body">
+  <header class="admin-topbar">
+    <div class="container admin-topbar__inner">
+      <div class="admin-topbar__brand">
+        <a href="/" class="brand-link" aria-label="#buybackafrica — Return to website">
+          <span class="brand-wordmark">#BUYBACKAFRICA</span>
+        </a>
+        <span class="admin-pill">Admin</span>
+      </div>
+
+      <div class="admin-topbar__actions">
+        <a href="/" class="btn btn--outline btn--sm">Main Site</a>
+        <button type="button" class="btn btn--outline btn--sm" id="admin-refresh-btn" hidden>Refresh</button>
+        <button type="button" class="btn btn--primary btn--sm" id="admin-export-btn" hidden>Export CSV</button>
+        <button type="button" class="btn btn--outline btn--sm" id="admin-logout-btn" hidden>Sign Out</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="admin-main">
+    <div class="container">
+      <!-- ADMIN SIGN-IN GATE -->
+      <section class="admin-login-wrap" id="admin-login-view" aria-labelledby="admin-login-heading">
+        <div class="admin-login-card">
+          <span class="portal-panel__eyebrow">Restricted Access</span>
+          <h1 class="admin-login-card__title" id="admin-login-heading">Admin Dashboard</h1>
+          <p class="admin-login-card__desc">
+            Sign in to view member demographics (where people are from, age breakdown, male &amp; female counts, and what they do) and submitted prosperity proposals.
+          </p>
+
+          <div class="account-alert" id="admin-login-alert" role="alert" hidden></div>
+
+          <form class="signup-form" id="admin-login-form" novalidate>
+            <div class="form-field">
+              <label class="form-label" for="admin-password">Admin Password</label>
+              <div class="input-password-wrap">
+                <input
+                  class="form-input"
+                  type="password"
+                  id="admin-password"
+                  name="password"
+                  autocomplete="current-password"
+                  placeholder="Enter admin password"
+                  required
+                />
+                <button
+                  type="button"
+                  class="password-toggle"
+                  id="admin-toggle-pw"
+                  aria-label="Show password"
+                >
+                  Show
+                </button>
+              </div>
+            </div>
+
+            <button type="submit" class="btn btn--primary btn--full" id="admin-login-btn">
+              Enter Admin Dashboard
+            </button>
+          </form>
+        </div>
+      </section>
+
+      <!-- AUTHENTICATED ADMIN DASHBOARD -->
+      <section class="admin-dashboard" id="admin-dashboard-view" hidden>
+        <div class="admin-head">
+          <div>
+            <span class="portal-panel__eyebrow">Movement Intelligence</span>
+            <h1 class="admin-head__title">Members &amp; Prosperity Overview</h1>
+          </div>
+          <p class="admin-head__updated" id="admin-last-updated">Loading...</p>
+        </div>
+
+        <div class="account-alert" id="admin-global-alert" role="status" aria-live="polite" hidden></div>
+
+        <!-- Executive KPI Strip -->
+        <div class="kpi-grid" aria-label="Key demographic metrics">
+          <article class="kpi-card">
+            <span class="kpi-card__label">Total Members</span>
+            <span class="kpi-card__num" id="kpi-total-members">0</span>
+            <span class="kpi-card__sub" id="kpi-verified-sub">0 confirmed · 0 pending</span>
+          </article>
+
+          <article class="kpi-card kpi-card--accent">
+            <span class="kpi-card__label">Male</span>
+            <span class="kpi-card__num" id="kpi-male-count">0</span>
+            <span class="kpi-card__sub" id="kpi-male-pct">0% of members</span>
+          </article>
+
+          <article class="kpi-card kpi-card--accent">
+            <span class="kpi-card__label">Female</span>
+            <span class="kpi-card__num" id="kpi-female-count">0</span>
+            <span class="kpi-card__sub" id="kpi-female-pct">0% of members</span>
+          </article>
+
+          <article class="kpi-card">
+            <span class="kpi-card__label">Countries</span>
+            <span class="kpi-card__num" id="kpi-countries-count">0</span>
+            <span class="kpi-card__sub" id="kpi-top-country">No members yet</span>
+          </article>
+
+          <article class="kpi-card">
+            <span class="kpi-card__label">Average Age</span>
+            <span class="kpi-card__num" id="kpi-avg-age">—</span>
+            <span class="kpi-card__sub" id="kpi-age-range">Median: —</span>
+          </article>
+
+          <article class="kpi-card">
+            <span class="kpi-card__label">Proposals</span>
+            <span class="kpi-card__num" id="kpi-total-proposals">0</span>
+            <span class="kpi-card__sub">Non-political actions</span>
+          </article>
+        </div>
+
+        <!-- Admin Section Tabs -->
+        <div class="admin-tabs" role="tablist" aria-label="Admin sections">
+          <button
+            type="button"
+            class="admin-tab is-active"
+            id="admin-tab-demographics"
+            role="tab"
+            aria-selected="true"
+            aria-controls="admin-panel-demographics"
+            data-admin-tab="demographics"
+          >
+            Demographics &amp; Members
+          </button>
+          <button
+            type="button"
+            class="admin-tab"
+            id="admin-tab-proposals"
+            role="tab"
+            aria-selected="false"
+            aria-controls="admin-panel-proposals"
+            data-admin-tab="proposals"
+          >
+            Submitted Proposals (<span id="admin-tab-proposals-count">0</span>)
+          </button>
+        </div>
+
+        <!-- TAB 1: Demographics Breakdown + Member Directory -->
+        <div class="admin-panel" id="admin-panel-demographics" role="tabpanel" aria-labelledby="admin-tab-demographics">
+          <!-- 4 Analytics Cards: Gender, Age, Countries, Occupations -->
+          <div class="analytics-grid">
+            <!-- Gender Split -->
+            <section class="analytics-card" aria-labelledby="chart-gender-heading">
+              <div class="analytics-card__head">
+                <span class="analytics-card__eyebrow">Demographics · 01</span>
+                <h2 class="analytics-card__title" id="chart-gender-heading">Male &amp; Female Breakdown</h2>
+              </div>
+              <div class="gender-ratio-bar" id="gender-ratio-bar" aria-hidden="true"></div>
+              <div class="bar-list" id="gender-breakdown-list"></div>
+            </section>
+
+            <!-- Age Distribution -->
+            <section class="analytics-card" aria-labelledby="chart-age-heading">
+              <div class="analytics-card__head">
+                <span class="analytics-card__eyebrow">Demographics · 02</span>
+                <h2 class="analytics-card__title" id="chart-age-heading">Age Distribution</h2>
+              </div>
+              <div class="bar-list" id="age-breakdown-list"></div>
+            </section>
+
+            <!-- Where People Are From -->
+            <section class="analytics-card" aria-labelledby="chart-country-heading">
+              <div class="analytics-card__head">
+                <span class="analytics-card__eyebrow">Geography · 03</span>
+                <h2 class="analytics-card__title" id="chart-country-heading">Where Members Are From</h2>
+              </div>
+              <div class="bar-list bar-list--scroll" id="country-breakdown-list"></div>
+            </section>
+
+            <!-- What People Do -->
+            <section class="analytics-card" aria-labelledby="chart-occupation-heading">
+              <div class="analytics-card__head">
+                <span class="analytics-card__eyebrow">Skills &amp; Trades · 04</span>
+                <h2 class="analytics-card__title" id="chart-occupation-heading">What Members Do</h2>
+              </div>
+              <div class="bar-list bar-list--scroll" id="occupation-breakdown-list"></div>
+            </section>
+          </div>
+
+          <!-- Searchable Member Directory -->
+          <section class="analytics-card directory-card" aria-labelledby="directory-heading">
+            <div class="directory-head">
+              <div>
+                <span class="analytics-card__eyebrow">Member Directory</span>
+                <h2 class="analytics-card__title" id="directory-heading">All Registered Members</h2>
+              </div>
+              <span class="submissions-count-pill" id="directory-count-pill">0 Shown</span>
+            </div>
+
+            <div class="directory-filters">
+              <input
+                type="search"
+                class="form-input admin-search-input"
+                id="member-search-input"
+                placeholder="Search by name, email, country, or occupation..."
+                aria-label="Search members"
+              />
+              <select class="form-select admin-filter-select" id="member-country-filter" aria-label="Filter by country">
+                <option value="all">All Countries</option>
+              </select>
+              <select class="form-select admin-filter-select" id="member-gender-filter" aria-label="Filter by gender">
+                <option value="all">All Genders</option>
+                <option value="male">Male</option>
+                <option value="female">Female</option>
+                <option value="other">Prefer not to say / Unspecified</option>
+              </select>
+              <select class="form-select admin-filter-select" id="member-status-filter" aria-label="Filter by email status">
+                <option value="all">All Statuses</option>
+                <option value="verified">Email Confirmed</option>
+                <option value="pending">Pending Confirmation</option>
+              </select>
+            </div>
+
+            <div class="table-wrap">
+              <table class="admin-table">
+                <thead>
+                  <tr>
+                    <th>Member ID</th>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>Country</th>
+                    <th>Age</th>
+                    <th>Gender</th>
+                    <th>What They Do</th>
+                    <th>Status</th>
+                    <th>Joined</th>
+                  </tr>
+                </thead>
+                <tbody id="member-table-body">
+                  <tr>
+                    <td colspan="9" class="table-empty">No members registered yet.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+
+        <!-- TAB 2: Prosperity Proposals Submitted by Members -->
+        <div class="admin-panel" id="admin-panel-proposals" role="tabpanel" aria-labelledby="admin-tab-proposals" hidden>
+          <section class="analytics-card">
+            <div class="directory-head">
+              <div>
+                <span class="analytics-card__eyebrow">Direct Prosperity Intake</span>
+                <h2 class="analytics-card__title">Member Proposals for Africa</h2>
+              </div>
+              <span class="submissions-count-pill" id="admin-proposals-count-pill">0 Shown</span>
+            </div>
+
+            <div class="directory-filters">
+              <input
+                type="search"
+                class="form-input admin-search-input"
+                id="proposal-search-input"
+                placeholder="Search title, region, sector, author, or description..."
+                aria-label="Search proposals"
+              />
+              <select class="form-select admin-filter-select" id="proposal-category-filter" aria-label="Filter by category">
+                <option value="all">All Categories</option>
+                <option value="improve">Should Be Improved</option>
+                <option value="implement">Better Implemented</option>
+                <option value="build">Should Be Built</option>
+                <option value="do">Should Be Done</option>
+              </select>
+            </div>
+
+            <div class="admin-proposals-list" id="admin-proposals-list">
+              <div class="submissions-empty">
+                <p class="submissions-empty__title">No proposals submitted yet.</p>
+                <p class="submissions-empty__text">Verified members' prosperity proposals will appear here.</p>
+              </div>
+            </div>
+          </section>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script src="/js/admin.js" defer></script>
+</body>
+</html>

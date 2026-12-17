@@ -290,12 +290,18 @@
     const emailInput = document.getElementById('signup-email');
     const passwordInput = document.getElementById('signup-password');
     const countrySelect = document.getElementById('signup-country');
+    const ageInput = document.getElementById('signup-age');
+    const genderSelect = document.getElementById('signup-gender');
+    const occupationInput = document.getElementById('signup-occupation');
     const pledgeCheckbox = document.getElementById('signup-pledge');
     const signupSubmitBtn = document.getElementById('signup-submit-btn');
     const errorName = document.getElementById('error-name');
     const errorEmail = document.getElementById('error-email');
     const errorPassword = document.getElementById('error-password');
     const errorCountry = document.getElementById('error-country');
+    const errorAge = document.getElementById('error-age');
+    const errorGender = document.getElementById('error-gender');
+    const errorOccupation = document.getElementById('error-occupation');
     const errorPledge = document.getElementById('error-pledge');
 
     // Login form elements
@@ -327,8 +333,30 @@
     const portalMemberEmail = document.getElementById('portal-member-email');
     const portalMemberId = document.getElementById('portal-member-id');
     const portalMemberCountry = document.getElementById('portal-member-country');
+    const portalMemberDemographics = document.getElementById('portal-member-demographics');
     const portalProposalCount = document.getElementById('portal-proposal-count');
+    const portalEditProfileBtn = document.getElementById('portal-edit-profile-btn');
+    const portalCloseProfileBtn = document.getElementById('portal-close-profile-btn');
+    const portalProfilePanel = document.getElementById('portal-profile-panel');
+    const profileForm = document.getElementById('profile-form');
+    const profileFeedbackAlert = document.getElementById('profile-feedback-alert');
+    const profileCountrySelect = document.getElementById('profile-country');
+    const profileAgeInput = document.getElementById('profile-age');
+    const profileGenderSelect = document.getElementById('profile-gender');
+    const profileOccupationInput = document.getElementById('profile-occupation');
+    const profileSaveBtn = document.getElementById('profile-save-btn');
+    const errorProfileCountry = document.getElementById('error-profile-country');
+    const errorProfileAge = document.getElementById('error-profile-age');
+    const errorProfileGender = document.getElementById('error-profile-gender');
+    const errorProfileOccupation = document.getElementById('error-profile-occupation');
     const portalLogoutBtn = document.getElementById('portal-logout-btn');
+
+    // Mirror worldwide country list into profile editor select without duplicating HTML options
+    if (profileCountrySelect && countrySelect && profileCountrySelect.options.length === 0) {
+      Array.from(countrySelect.options).forEach((opt) => {
+        profileCountrySelect.appendChild(opt.cloneNode(true));
+      });
+    }
 
     // Proposal composer elements
     const proposalForm = document.getElementById('proposal-form');
@@ -604,16 +632,62 @@
       }
     }
 
+    function formatGenderLabel(gender) {
+      if (gender === 'male') return 'Male';
+      if (gender === 'female') return 'Female';
+      if (gender === 'prefer_not_to_say') return 'Prefer not to say';
+      return '';
+    }
+
+    function syncMemberIdentity(account) {
+      if (portalMemberName) portalMemberName.textContent = account.fullName || 'Member';
+      if (portalMemberEmail) portalMemberEmail.textContent = account.email || '';
+      if (portalMemberId) portalMemberId.textContent = account.memberId || '';
+      if (portalMemberCountry) portalMemberCountry.textContent = account.country || '';
+
+      if (portalMemberDemographics) {
+        const parts = [];
+        if (account.age) parts.push(`Age ${account.age}`);
+        const gLabel = formatGenderLabel(account.gender);
+        if (gLabel && account.gender !== 'prefer_not_to_say') parts.push(gLabel);
+        if (account.occupation) parts.push(account.occupation);
+        portalMemberDemographics.textContent =
+          parts.length > 0 ? parts.join(' · ') : 'Add your age, gender & occupation';
+      }
+
+      if (profileCountrySelect && account.country) profileCountrySelect.value = account.country;
+      if (profileAgeInput) profileAgeInput.value = account.age ? String(account.age) : '';
+      if (profileGenderSelect) profileGenderSelect.value = account.gender || '';
+      if (profileOccupationInput) profileOccupationInput.value = account.occupation || '';
+    }
+
+    function setProfilePanelOpen(open) {
+      if (!portalProfilePanel) return;
+      portalProfilePanel.hidden = !open;
+      if (portalEditProfileBtn) {
+        portalEditProfileBtn.setAttribute('aria-expanded', String(open));
+      }
+    }
+
     function enterPortal(account, welcomeMessage) {
       state.account = account;
       authView.hidden = true;
       portalView.hidden = false;
       updateNavCtas(account);
+      syncMemberIdentity(account);
 
-      if (portalMemberName) portalMemberName.textContent = account.fullName || 'Member';
-      if (portalMemberEmail) portalMemberEmail.textContent = account.email || '';
-      if (portalMemberId) portalMemberId.textContent = account.memberId || '';
-      if (portalMemberCountry) portalMemberCountry.textContent = account.country || '';
+      // If a member hasn't entered demographics yet, open the profile drawer gently
+      const needsDemographics = !account.age || !account.gender || !account.occupation;
+      setProfilePanelOpen(needsDemographics);
+      if (needsDemographics) {
+        showAlert(
+          profileFeedbackAlert,
+          'Complete your profile below (where you are from, your age, gender, and what you do).',
+          'info'
+        );
+      } else {
+        showAlert(profileFeedbackAlert, '');
+      }
 
       // Pre-select member's African country in the proposal region dropdown if it matches
       if (proposalRegionSelect && account.country) {
@@ -714,7 +788,14 @@
     if (emailInput) emailInput.addEventListener('input', () => setFieldError(emailInput, errorEmail, ''));
     if (passwordInput) passwordInput.addEventListener('input', () => setFieldError(passwordInput, errorPassword, ''));
     if (countrySelect) countrySelect.addEventListener('change', () => setFieldError(countrySelect, errorCountry, ''));
+    if (ageInput) ageInput.addEventListener('input', () => setFieldError(ageInput, errorAge, ''));
+    if (genderSelect) genderSelect.addEventListener('change', () => setFieldError(genderSelect, errorGender, ''));
+    if (occupationInput) occupationInput.addEventListener('input', () => setFieldError(occupationInput, errorOccupation, ''));
     if (pledgeCheckbox) pledgeCheckbox.addEventListener('change', () => setFieldError(pledgeCheckbox, errorPledge, ''));
+    if (profileCountrySelect) profileCountrySelect.addEventListener('change', () => setFieldError(profileCountrySelect, errorProfileCountry, ''));
+    if (profileAgeInput) profileAgeInput.addEventListener('input', () => setFieldError(profileAgeInput, errorProfileAge, ''));
+    if (profileGenderSelect) profileGenderSelect.addEventListener('change', () => setFieldError(profileGenderSelect, errorProfileGender, ''));
+    if (profileOccupationInput) profileOccupationInput.addEventListener('input', () => setFieldError(profileOccupationInput, errorProfileOccupation, ''));
     if (loginEmailInput) loginEmailInput.addEventListener('input', () => setFieldError(loginEmailInput, errorLoginEmail, ''));
     if (loginPasswordInput) loginPasswordInput.addEventListener('input', () => setFieldError(loginPasswordInput, errorLoginPassword, ''));
     if (verifyEmailInput) verifyEmailInput.addEventListener('input', () => setFieldError(verifyEmailInput, errorVerifyEmail, ''));
@@ -734,6 +815,65 @@
       });
     }
 
+    // Profile drawer toggles & save handler
+    if (portalEditProfileBtn) {
+      portalEditProfileBtn.addEventListener('click', () => {
+        const isOpen = portalProfilePanel && !portalProfilePanel.hidden;
+        setProfilePanelOpen(!isOpen);
+      });
+    }
+    if (portalCloseProfileBtn) {
+      portalCloseProfileBtn.addEventListener('click', () => setProfilePanelOpen(false));
+    }
+    if (profileForm) {
+      profileForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        showAlert(profileFeedbackAlert, '');
+
+        const country = profileCountrySelect.value;
+        const ageNum = Number(profileAgeInput.value);
+        const gender = profileGenderSelect.value;
+        const occupation = profileOccupationInput.value.trim();
+
+        let valid = true;
+        if (!country) {
+          setFieldError(profileCountrySelect, errorProfileCountry, 'Please select your country.');
+          valid = false;
+        }
+        if (!Number.isInteger(ageNum) || ageNum < 13 || ageNum > 120) {
+          setFieldError(profileAgeInput, errorProfileAge, 'Enter a valid age (13–120).');
+          valid = false;
+        }
+        if (!gender) {
+          setFieldError(profileGenderSelect, errorProfileGender, 'Please select an option.');
+          valid = false;
+        }
+        if (occupation.length < 2) {
+          setFieldError(profileOccupationInput, errorProfileOccupation, 'Please share what you do.');
+          valid = false;
+        }
+        if (!valid) return;
+
+        const origText = profileSaveBtn.textContent;
+        profileSaveBtn.disabled = true;
+        profileSaveBtn.textContent = 'Saving...';
+
+        try {
+          const res = await api.updateProfile({ country, age: ageNum, gender, occupation });
+          if (res && res.ok && res.account) {
+            state.account = res.account;
+            syncMemberIdentity(res.account);
+            showAlert(profileFeedbackAlert, res.message || 'Profile saved.', 'success');
+          }
+        } catch (err) {
+          showAlert(profileFeedbackAlert, err.message || 'Unable to save profile right now.', 'error');
+        } finally {
+          profileSaveBtn.disabled = false;
+          profileSaveBtn.textContent = origText;
+        }
+      });
+    }
+
     // 1) Registration submission -> triggers mandatory email confirmation step
     if (joinForm) {
       joinForm.addEventListener('submit', async (event) => {
@@ -744,6 +884,9 @@
         const email = emailInput.value.trim().toLowerCase();
         const password = passwordInput.value;
         const country = countrySelect.value;
+        const ageNum = Number(ageInput ? ageInput.value : '');
+        const gender = genderSelect ? genderSelect.value : '';
+        const occupation = occupationInput ? occupationInput.value.trim() : '';
         const agreesAfricaMustBeDefended = Boolean(pledgeCheckbox && pledgeCheckbox.checked);
 
         let valid = true;
@@ -761,6 +904,18 @@
         }
         if (!country) {
           setFieldError(countrySelect, errorCountry, 'Please select your country.');
+          valid = false;
+        }
+        if (!Number.isInteger(ageNum) || ageNum < 13 || ageNum > 120) {
+          setFieldError(ageInput, errorAge, 'Please enter a valid age (13–120).');
+          valid = false;
+        }
+        if (!gender) {
+          setFieldError(genderSelect, errorGender, 'Please select male, female, or prefer not to say.');
+          valid = false;
+        }
+        if (occupation.length < 2) {
+          setFieldError(occupationInput, errorOccupation, 'Please share what you do (e.g., Engineer, Farmer, Student).');
           valid = false;
         }
         if (!agreesAfricaMustBeDefended) {
@@ -783,6 +938,9 @@
             email,
             password,
             country,
+            age: ageNum,
+            gender,
+            occupation,
             agreesAfricaMustBeDefended,
           });
 
@@ -815,6 +973,12 @@
             setFieldError(passwordInput, errorPassword, err.message);
           } else if (err.field === 'country') {
             setFieldError(countrySelect, errorCountry, err.message);
+          } else if (err.field === 'age') {
+            setFieldError(ageInput, errorAge, err.message);
+          } else if (err.field === 'gender') {
+            setFieldError(genderSelect, errorGender, err.message);
+          } else if (err.field === 'occupation') {
+            setFieldError(occupationInput, errorOccupation, err.message);
           } else if (err.field === 'agreesAfricaMustBeDefended') {
             setFieldError(pledgeCheckbox, errorPledge, err.message);
           } else {

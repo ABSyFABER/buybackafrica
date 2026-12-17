@@ -12,6 +12,7 @@ import {
   generateSixDigitCode,
   hashPassword,
   sha256Hex,
+  timingSafeEqualStrings,
   verifyPassword,
 } from './lib/crypto.js';
 import { getEmailDeliveryStatus, sendVerificationEmail } from './lib/email.js';
@@ -23,10 +24,44 @@ import {
 
 const SESSION_COOKIE_NAME = 'bba_session';
 const SESSION_TTL_SECONDS = 60 * 60 * 24 * 30; // 30 days
+const ADMIN_COOKIE_NAME = 'bba_admin_session';
+const ADMIN_SESSION_TTL_SECONDS = 60 * 60 * 24; // 24 hours
 const VERIFICATION_TTL_MS = 1000 * 60 * 60 * 24; // 24 hours
 const RESEND_COOLDOWN_MS = 1000 * 45; // 45 seconds
 const MAX_JSON_BYTES = 32 * 1024; // 32 KB
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const ALLOWED_GENDERS = new Set(['male', 'female', 'prefer_not_to_say']);
+
+function parseAge(value) {
+  if (value === undefined || value === null || String(value).trim() === '') {
+    return null;
+  }
+  const n = Number(value);
+  if (!Number.isInteger(n) || n < 13 || n > 120) {
+    return Number.NaN;
+  }
+  return n;
+}
+
+function normalizeGender(value) {
+  const g = String(value || '').trim().toLowerCase();
+  if (!g) return '';
+  return ALLOWED_GENDERS.has(g) ? g : null;
+}
+
+function buildAdminCookie(rawToken, isSecure, maxAge = ADMIN_SESSION_TTL_SECONDS) {
+  const parts = [
+    `${ADMIN_COOKIE_NAME}=${rawToken}`,
+    'Path=/',
+    'HttpOnly',
+    'SameSite=Strict',
+    `Max-Age=${maxAge}`,
+  ];
+  if (isSecure) {
+    parts.push('Secure');
+  }
+  return parts.join('; ');
+}
 
 function jsonResponse(payload, status = 200, extraHeaders = {}) {
   return new Response(JSON.stringify(payload), {
@@ -134,6 +169,9 @@ function serializeAccount(row) {
     fullName: row.full_name,
     email: row.email,
     country: row.country,
+    age: row.age !== undefined && row.age !== null ? Number(row.age) : null,
+    gender: row.gender || null,
+    occupation: row.occupation || null,
     agreesAfricaMustBeDefended: Boolean(row.agrees_africa_must_be_defended ?? 1),
     emailVerified: Boolean(row.email_verified),
     emailVerifiedAt: row.email_verified_at || null,
@@ -168,8 +206,9 @@ async function getAuthenticatedAccount(request, env) {
   const nowIso = new Date().toISOString();
 
   const row = await env.DB.prepare(
-    `SELECT a.id, a.member_id, a.full_name, a.email, a.country, a.agrees_africa_must_be_defended,
-            a.email_verified, a.email_verified_at, a.created_at, s.id AS session_id
+    `SELECT a.id, a.member_id, a.full_name, a.email, a.country, a.age, a.gender, a.occupation,
+            a.agrees_africa_must_be_defended, a.email_verified, a.email_verified_at,
+            a.created_at, s.id AS session_id
      FROM sessions s
      INNER JOIN accounts a ON a.id = s.account_id
      WHERE s.token_hash = ? AND s.expires_at > ? AND a.email_verified = 1
@@ -260,6 +299,9 @@ async function handleRegister(request, env) {
   const email = String(body.email || '').trim().toLowerCase();
   const password = String(body.password || '');
   const country = String(body.country || '').trim();
+  const age = parseAge(body.age);
+  const gender = normalizeGender(body.gender);
+  const occupation = String(body.occupation || '').trim();
   const agreesAfricaMustBeDefended = body.agreesAfricaMustBeDefended === true;
 
   if (fullName.length < 2 || fullName.length > 120) {
@@ -272,7 +314,16 @@ async function handleRegister(request, env) {
     return jsonResponse({ ok: false, field: 'password', error: 'Password must be at least 8 characters long.' }, 400);
   }
   if (country.length < 2 || country.length > 100) {
-    return jsonResponse({ ok: false, field: 'country', error: 'Please select your country or region.' }, 400);
+    return jsonResponse({ ok: false, field: 'country', error: 'Please select your country.' }, 400);
+  }
+  if (age === null || Number.isNaN(age)) {
+    return jsonResponse({ ok: false, field: 'age', error: 'Please enter a valid age (13–120).' }, 400);
+  }
+  if (!gender) {
+    return jsonResponse({ ok: false, field: 'gender', error: 'Please select male, female, or prefer not to say.' }, 400);
+  }
+  if (occupation.length < 2 || occupation.length > 120) {
+    return jsonResponse({ ok: false, field: 'occupation', error: 'Please share what you do (2–120 characters).' }, 400);
   }
   if (!agreesAfricaMustBeDefended) {
     return jsonResponse(
@@ -286,7 +337,8 @@ async function handleRegister(request, env) {
   }
 
   const existing = await env.DB.prepare(
-    `SELECT id, member_id, full_name, email, country, agrees_africa_must_be_defended, email_verified, created_at
+    `SELECT id, member_id, full_name, email, country, age, gender, occupation,
+            agrees_africa_must_be_defended, email_verified, created_at
      FROM accounts WHERE email = ? LIMIT 1`
   )
     .bind(email)
@@ -311,16 +363,20 @@ async function handleRegister(request, env) {
   if (existing) {
     await env.DB.prepare(
       `UPDATE accounts
-       SET full_name = ?, password_hash = ?, country = ?, agrees_africa_must_be_defended = 1, updated_at = ?
+       SET full_name = ?, password_hash = ?, country = ?, age = ?, gender = ?, occupation = ?,
+           agrees_africa_must_be_defended = 1, updated_at = ?
        WHERE id = ?`
     )
-      .bind(fullName, passwordHash, country, nowIso, existing.id)
+      .bind(fullName, passwordHash, country, age, gender, occupation, nowIso, existing.id)
       .run();
 
     account = {
       ...existing,
       full_name: fullName,
       country,
+      age,
+      gender,
+      occupation,
       agrees_africa_must_be_defended: 1,
     };
   } else {
@@ -329,9 +385,9 @@ async function handleRegister(request, env) {
 
     await env.DB.prepare(
       `INSERT INTO accounts (
-         id, member_id, full_name, email, password_hash, country,
+         id, member_id, full_name, email, password_hash, country, age, gender, occupation,
          is_african_descent, agrees_africa_must_be_defended, email_verified, created_at, updated_at
-       ) VALUES (?, ?, ?, ?, ?, ?, 0, 1, 0, ?, ?)`
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 1, 0, ?, ?)`
     )
       .bind(
         accountId,
@@ -340,6 +396,9 @@ async function handleRegister(request, env) {
         email,
         passwordHash,
         country,
+        age,
+        gender,
+        occupation,
         nowIso,
         nowIso
       )
@@ -351,6 +410,9 @@ async function handleRegister(request, env) {
       full_name: fullName,
       email,
       country,
+      age,
+      gender,
+      occupation,
       agrees_africa_must_be_defended: 1,
       email_verified: 0,
       email_verified_at: null,
@@ -402,8 +464,8 @@ async function handleVerifyEmail(request, env) {
     const tokenHash = await sha256Hex(rawToken);
     record = await env.DB.prepare(
       `SELECT v.id AS verification_id, v.account_id, v.expires_at, v.consumed_at,
-              a.id, a.member_id, a.full_name, a.email, a.country, a.agrees_africa_must_be_defended,
-              a.email_verified, a.email_verified_at, a.created_at
+              a.id, a.member_id, a.full_name, a.email, a.country, a.age, a.gender, a.occupation,
+              a.agrees_africa_must_be_defended, a.email_verified, a.email_verified_at, a.created_at
        FROM email_verifications v
        INNER JOIN accounts a ON a.id = v.account_id
        WHERE v.token_hash = ?
@@ -421,8 +483,8 @@ async function handleVerifyEmail(request, env) {
     const codeHash = await sha256Hex(rawCode);
     record = await env.DB.prepare(
       `SELECT v.id AS verification_id, v.account_id, v.expires_at, v.consumed_at,
-              a.id, a.member_id, a.full_name, a.email, a.country, a.agrees_africa_must_be_defended,
-              a.email_verified, a.email_verified_at, a.created_at
+              a.id, a.member_id, a.full_name, a.email, a.country, a.age, a.gender, a.occupation,
+              a.agrees_africa_must_be_defended, a.email_verified, a.email_verified_at, a.created_at
        FROM email_verifications v
        INNER JOIN accounts a ON a.id = v.account_id
        WHERE a.email = ? AND v.code_hash = ? AND v.consumed_at IS NULL
@@ -587,7 +649,7 @@ async function handleLogin(request, env) {
   }
 
   const account = await env.DB.prepare(
-    `SELECT id, member_id, full_name, email, password_hash, country,
+    `SELECT id, member_id, full_name, email, password_hash, country, age, gender, occupation,
             agrees_africa_must_be_defended, email_verified, email_verified_at, created_at
      FROM accounts WHERE email = ? LIMIT 1`
   )
@@ -868,6 +930,323 @@ async function handleDeleteSubmission(request, env, submissionId) {
   return jsonResponse({ ok: true, deletedId: submissionId });
 }
 
+async function handleUpdateProfile(request, env) {
+  const account = await getAuthenticatedAccount(request, env);
+  if (!account) {
+    return jsonResponse(
+      { ok: false, code: 'UNAUTHORIZED', error: 'Sign in with a confirmed email account first.' },
+      401
+    );
+  }
+
+  const parsed = await readJsonBody(request);
+  if (parsed.error) return jsonResponse({ ok: false, error: parsed.error }, parsed.status);
+
+  const body = parsed.data;
+  const country = String(body.country ?? account.country ?? '').trim();
+  const age = parseAge(body.age);
+  const gender = normalizeGender(body.gender);
+  const occupation = String(body.occupation || '').trim();
+
+  if (country.length < 2 || country.length > 100) {
+    return jsonResponse({ ok: false, field: 'country', error: 'Please select your country.' }, 400);
+  }
+  if (age === null || Number.isNaN(age)) {
+    return jsonResponse({ ok: false, field: 'age', error: 'Please enter a valid age (13–120).' }, 400);
+  }
+  if (!gender) {
+    return jsonResponse({ ok: false, field: 'gender', error: 'Please select male, female, or prefer not to say.' }, 400);
+  }
+  if (occupation.length < 2 || occupation.length > 120) {
+    return jsonResponse({ ok: false, field: 'occupation', error: 'Please share what you do (2–120 characters).' }, 400);
+  }
+
+  const nowIso = new Date().toISOString();
+  await env.DB.prepare(
+    `UPDATE accounts
+     SET country = ?, age = ?, gender = ?, occupation = ?, updated_at = ?
+     WHERE id = ?`
+  )
+    .bind(country, age, gender, occupation, nowIso, account.id)
+    .run();
+
+  const updated = serializeAccount({
+    ...account,
+    country,
+    age,
+    gender,
+    occupation,
+  });
+
+  return jsonResponse({
+    ok: true,
+    message: 'Your member profile has been updated.',
+    account: updated,
+  });
+}
+
+async function isAdminAuthenticated(request, env) {
+  const rawToken = parseCookie(request, ADMIN_COOKIE_NAME);
+  if (!rawToken || rawToken.length < 32 || rawToken.length > 128) {
+    return false;
+  }
+  const tokenHash = await sha256Hex(rawToken);
+  const nowIso = new Date().toISOString();
+  const row = await env.DB.prepare(
+    `SELECT id FROM admin_sessions WHERE token_hash = ? AND expires_at > ? LIMIT 1`
+  )
+    .bind(tokenHash, nowIso)
+    .first();
+  return Boolean(row);
+}
+
+async function handleAdminLogin(request, env) {
+  const expectedPassword = String(env?.ADMIN_PASSWORD || '');
+  if (!expectedPassword) {
+    return jsonResponse(
+      {
+        ok: false,
+        code: 'ADMIN_NOT_CONFIGURED',
+        error: 'Admin access is not configured yet. Set the ADMIN_PASSWORD Worker secret in Cloudflare.',
+      },
+      503
+    );
+  }
+
+  const parsed = await readJsonBody(request);
+  if (parsed.error) return jsonResponse({ ok: false, error: parsed.error }, parsed.status);
+
+  const provided = String(parsed.data.password || '');
+  if (!provided) {
+    return jsonResponse({ ok: false, error: 'Please enter the admin password.' }, 400);
+  }
+
+  const matches = await timingSafeEqualStrings(provided, expectedPassword);
+  if (!matches) {
+    return jsonResponse({ ok: false, error: 'Invalid admin password.' }, 401);
+  }
+
+  const sessionId = crypto.randomUUID();
+  const rawToken = generateSecureToken(32);
+  const tokenHash = await sha256Hex(rawToken);
+  const now = new Date();
+  const expiresAt = new Date(now.getTime() + ADMIN_SESSION_TTL_SECONDS * 1000).toISOString();
+
+  await env.DB.prepare(
+    `INSERT INTO admin_sessions (id, token_hash, expires_at, created_at) VALUES (?, ?, ?, ?)`
+  )
+    .bind(sessionId, tokenHash, expiresAt, now.toISOString())
+    .run();
+
+  console.log(JSON.stringify({ event: 'admin_signed_in' }));
+
+  return jsonResponse(
+    { ok: true, authenticated: true },
+    200,
+    { 'Set-Cookie': buildAdminCookie(rawToken, isHttpsRequest(request)) }
+  );
+}
+
+async function handleAdminLogout(request, env) {
+  const rawToken = parseCookie(request, ADMIN_COOKIE_NAME);
+  if (rawToken) {
+    const tokenHash = await sha256Hex(rawToken);
+    await env.DB.prepare(`DELETE FROM admin_sessions WHERE token_hash = ?`).bind(tokenHash).run();
+  }
+  return jsonResponse(
+    { ok: true, authenticated: false },
+    200,
+    { 'Set-Cookie': buildAdminCookie('', isHttpsRequest(request), 0) }
+  );
+}
+
+async function handleAdminMe(request, env) {
+  const authenticated = await isAdminAuthenticated(request, env);
+  return jsonResponse({ ok: true, authenticated });
+}
+
+function getAgeBracket(age) {
+  if (age === null || age === undefined || Number.isNaN(Number(age))) return 'Not specified';
+  const n = Number(age);
+  if (n < 18) return 'Under 18';
+  if (n <= 24) return '18–24';
+  if (n <= 34) return '25–34';
+  if (n <= 44) return '35–44';
+  if (n <= 54) return '45–54';
+  if (n <= 64) return '55–64';
+  return '65+';
+}
+
+function pctOf(count, total) {
+  if (!total) return 0;
+  return Math.round((count / total) * 1000) / 10;
+}
+
+async function handleAdminOverview(request, env) {
+  const authenticated = await isAdminAuthenticated(request, env);
+  if (!authenticated) {
+    return jsonResponse({ ok: false, code: 'UNAUTHORIZED', error: 'Admin sign-in required.' }, 401);
+  }
+
+  const [accountsRes, proposalsRes] = await Promise.all([
+    env.DB.prepare(
+      `SELECT a.id, a.member_id, a.full_name, a.email, a.country, a.age, a.gender, a.occupation,
+              a.email_verified, a.email_verified_at, a.created_at,
+              COUNT(p.id) AS proposal_count
+       FROM accounts a
+       LEFT JOIN prosperity_submissions p ON p.account_id = a.id
+       GROUP BY a.id
+       ORDER BY a.created_at DESC`
+    ).all(),
+    env.DB.prepare(
+      `SELECT p.id, p.reference_code, p.category, p.title, p.region, p.sector,
+              p.description, p.direct_impact, p.status, p.created_at,
+              a.full_name AS author_name, a.email AS author_email,
+              a.country AS author_country, a.occupation AS author_occupation,
+              a.member_id AS author_member_id
+       FROM prosperity_submissions p
+       INNER JOIN accounts a ON a.id = p.account_id
+       ORDER BY p.created_at DESC
+       LIMIT 250`
+    ).all(),
+  ]);
+
+  const rows = accountsRes?.results || [];
+  const proposalRows = proposalsRes?.results || [];
+  const totalMembers = rows.length;
+
+  let verifiedMembers = 0;
+  let maleCount = 0;
+  let femaleCount = 0;
+  let otherGenderCount = 0;
+  const ages = [];
+  const countryMap = new Map();
+  const occupationMap = new Map();
+  const bracketOrder = ['Under 18', '18–24', '25–34', '35–44', '45–54', '55–64', '65+', 'Not specified'];
+  const bracketMap = new Map(bracketOrder.map((b) => [b, 0]));
+
+  for (const row of rows) {
+    if (row.email_verified === 1) verifiedMembers += 1;
+
+    const g = String(row.gender || '').toLowerCase();
+    if (g === 'male') maleCount += 1;
+    else if (g === 'female') femaleCount += 1;
+    else otherGenderCount += 1;
+
+    const ageVal = row.age !== null && row.age !== undefined ? Number(row.age) : null;
+    if (ageVal !== null && Number.isFinite(ageVal)) {
+      ages.push(ageVal);
+    }
+    const bracket = getAgeBracket(ageVal);
+    bracketMap.set(bracket, (bracketMap.get(bracket) || 0) + 1);
+
+    const country = String(row.country || 'Not specified').trim() || 'Not specified';
+    countryMap.set(country, (countryMap.get(country) || 0) + 1);
+
+    const rawOcc = String(row.occupation || '').trim();
+    if (rawOcc) {
+      const key = rawOcc.toLowerCase();
+      const entry = occupationMap.get(key) || { label: rawOcc, count: 0 };
+      entry.count += 1;
+      occupationMap.set(key, entry);
+    } else {
+      const entry = occupationMap.get('__unspecified__') || { label: 'Not specified', count: 0 };
+      entry.count += 1;
+      occupationMap.set('__unspecified__', entry);
+    }
+  }
+
+  ages.sort((a, b) => a - b);
+  const averageAge = ages.length > 0 ? Math.round((ages.reduce((s, v) => s + v, 0) / ages.length) * 10) / 10 : null;
+  const medianAge =
+    ages.length > 0
+      ? ages.length % 2 === 1
+        ? ages[Math.floor(ages.length / 2)]
+        : Math.round(((ages[ages.length / 2 - 1] + ages[ages.length / 2]) / 2) * 10) / 10
+      : null;
+
+  const byCountry = Array.from(countryMap.entries())
+    .map(([country, count]) => ({ country, count, pct: pctOf(count, totalMembers) }))
+    .sort((a, b) => b.count - a.count || a.country.localeCompare(b.country));
+
+  const byOccupation = Array.from(occupationMap.values())
+    .map(({ label, count }) => ({ occupation: label, count, pct: pctOf(count, totalMembers) }))
+    .sort((a, b) => b.count - a.count || a.occupation.localeCompare(b.occupation));
+
+  const byAgeBracket = bracketOrder.map((bracket) => {
+    const count = bracketMap.get(bracket) || 0;
+    return { bracket, count, pct: pctOf(count, totalMembers) };
+  });
+
+  const byGender = [
+    { key: 'male', label: 'Male', count: maleCount, pct: pctOf(maleCount, totalMembers) },
+    { key: 'female', label: 'Female', count: femaleCount, pct: pctOf(femaleCount, totalMembers) },
+    { key: 'other', label: 'Prefer not to say / Unspecified', count: otherGenderCount, pct: pctOf(otherGenderCount, totalMembers) },
+  ];
+
+  const members = rows.map((row) => ({
+    id: row.id,
+    memberId: row.member_id,
+    fullName: row.full_name,
+    email: row.email,
+    country: row.country,
+    age: row.age !== null && row.age !== undefined ? Number(row.age) : null,
+    gender: row.gender || null,
+    occupation: row.occupation || null,
+    emailVerified: Boolean(row.email_verified),
+    proposalCount: Number(row.proposal_count || 0),
+    createdAt: row.created_at,
+  }));
+
+  const proposals = proposalRows.map((p) => {
+    const meta = PROPOSAL_CATEGORIES[p.category] || { label: p.category };
+    return {
+      id: p.id,
+      referenceCode: p.reference_code,
+      category: p.category,
+      categoryLabel: meta.label,
+      title: p.title,
+      region: p.region,
+      sector: p.sector,
+      description: p.description,
+      directImpact: p.direct_impact,
+      status: p.status,
+      createdAt: p.created_at,
+      authorName: p.author_name,
+      authorEmail: p.author_email,
+      authorCountry: p.author_country,
+      authorOccupation: p.author_occupation || null,
+      authorMemberId: p.author_member_id,
+    };
+  });
+
+  return jsonResponse({
+    ok: true,
+    summary: {
+      totalMembers,
+      verifiedMembers,
+      pendingMembers: totalMembers - verifiedMembers,
+      maleCount,
+      malePct: pctOf(maleCount, totalMembers),
+      femaleCount,
+      femalePct: pctOf(femaleCount, totalMembers),
+      otherGenderCount,
+      countriesCount: byCountry.filter((c) => c.country !== 'Not specified').length,
+      averageAge,
+      medianAge,
+      minAge: ages.length > 0 ? ages[0] : null,
+      maxAge: ages.length > 0 ? ages[ages.length - 1] : null,
+      totalProposals: proposals.length,
+    },
+    byCountry,
+    byAgeBracket,
+    byGender,
+    byOccupation,
+    members,
+    proposals,
+  });
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -904,6 +1283,9 @@ export default {
         if (pathname === '/api/auth/me' && request.method === 'GET') {
           return await handleGetMe(request, env);
         }
+        if (pathname === '/api/account/profile' && request.method === 'PATCH') {
+          return await handleUpdateProfile(request, env);
+        }
         if (pathname === '/api/submissions' && request.method === 'GET') {
           return await handleListSubmissions(request, env);
         }
@@ -914,6 +1296,20 @@ export default {
         const deleteMatch = pathname.match(/^\/api\/submissions\/([a-f0-9-]{36})$/i);
         if (deleteMatch && request.method === 'DELETE') {
           return await handleDeleteSubmission(request, env, deleteMatch[1]);
+        }
+
+        // Admin API endpoints
+        if (pathname === '/api/admin/login' && request.method === 'POST') {
+          return await handleAdminLogin(request, env);
+        }
+        if (pathname === '/api/admin/logout' && request.method === 'POST') {
+          return await handleAdminLogout(request, env);
+        }
+        if (pathname === '/api/admin/me' && request.method === 'GET') {
+          return await handleAdminMe(request, env);
+        }
+        if (pathname === '/api/admin/overview' && request.method === 'GET') {
+          return await handleAdminOverview(request, env);
         }
 
         return jsonResponse({ ok: false, error: 'API route not found.' }, 404);

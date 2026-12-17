@@ -166,7 +166,22 @@
         email: String(formData.email || '').trim().toLowerCase(),
         password: String(formData.password || ''),
         country: String(formData.country || '').trim(),
+        age: formData.age !== undefined && formData.age !== '' ? Number(formData.age) : null,
+        gender: String(formData.gender || '').trim().toLowerCase(),
+        occupation: String(formData.occupation || '').trim(),
         agreesAfricaMustBeDefended: Boolean(formData.agreesAfricaMustBeDefended),
+      }),
+    });
+  }
+
+  async function updateProfile(payload) {
+    return apiRequest('/api/account/profile', {
+      method: 'PATCH',
+      body: JSON.stringify({
+        country: String(payload.country || '').trim(),
+        age: payload.age !== undefined && payload.age !== '' ? Number(payload.age) : null,
+        gender: String(payload.gender || '').trim().toLowerCase(),
+        occupation: String(payload.occupation || '').trim(),
       }),
     });
   }
@@ -225,6 +240,7 @@
     PROPOSAL_SECTORS,
     checkNonPoliticalPolicy,
     createAccount,
+    updateProfile,
     verifyEmail,
     resendVerification,
     signIn,

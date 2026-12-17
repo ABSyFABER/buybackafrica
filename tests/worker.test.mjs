@@ -155,13 +155,16 @@ test('Full account lifecycle: mandatory email confirmation + prosperity proposal
       email: 'lukas@example.com',
       password: 'StrongPassword123!',
       country: 'Germany',
+      age: 34,
+      gender: 'male',
+      occupation: 'Mechanical Engineer',
       agreesAfricaMustBeDefended: false,
     },
   });
   assert.equal(missingPledge.status, 400);
   assert.equal(missingPledge.data.field, 'agreesAfricaMustBeDefended');
 
-  // 1. Register new account from anywhere in the world with the pledge confirmed
+  // 1. Register new account from anywhere in the world with demographics & pledge confirmed
   const reg = await callApi(env, '/api/auth/register', {
     method: 'POST',
     body: {
@@ -169,6 +172,9 @@ test('Full account lifecycle: mandatory email confirmation + prosperity proposal
       email: 'aminata@example.com',
       password: 'StrongPassword123!',
       country: 'Germany',
+      age: 29,
+      gender: 'female',
+      occupation: 'Solar Engineer',
       agreesAfricaMustBeDefended: true,
     },
   });
@@ -223,15 +229,35 @@ test('Full account lifecycle: mandatory email confirmation + prosperity proposal
   assert.equal(verified.status, 200);
   assert.equal(verified.data.ok, true);
   assert.equal(verified.data.account.emailVerified, true);
+  assert.equal(verified.data.account.age, 29);
+  assert.equal(verified.data.account.gender, 'female');
+  assert.equal(verified.data.account.occupation, 'Solar Engineer');
   assert.ok(verified.setCookie && verified.setCookie.includes('bba_session='));
 
   const sessionCookie = verified.setCookie.split(';')[0];
 
-  // 6. Session check returns verified account
+  // 6. Session check returns verified account with demographics
   const me = await callApi(env, '/api/auth/me', { cookie: sessionCookie });
   assert.equal(me.status, 200);
   assert.equal(me.data.authenticated, true);
   assert.equal(me.data.account.email, 'aminata@example.com');
+  assert.equal(me.data.account.occupation, 'Solar Engineer');
+
+  // 6b. Member can update profile demographics via PATCH /api/account/profile
+  const updated = await callApi(env, '/api/account/profile', {
+    method: 'PATCH',
+    cookie: sessionCookie,
+    body: {
+      country: 'Senegal',
+      age: 30,
+      gender: 'female',
+      occupation: 'Renewable Energy Engineer',
+    },
+  });
+  assert.equal(updated.status, 200);
+  assert.equal(updated.data.account.country, 'Senegal');
+  assert.equal(updated.data.account.age, 30);
+  assert.equal(updated.data.account.occupation, 'Renewable Energy Engineer');
 
   // 7. Submit a political proposal -> strictly rejected (422)
   const politicalSubmit = await callApi(env, '/api/submissions', {
@@ -336,6 +362,9 @@ test('Cloudflare Email Service send_email binding sends confirmation email and o
       email: 'samuel@example.com',
       password: 'StrongPassword123!',
       country: 'Ghana',
+      age: 41,
+      gender: 'male',
+      occupation: 'Agronomist',
       agreesAfricaMustBeDefended: true,
     },
   });
@@ -350,7 +379,6 @@ test('Cloudflare Email Service send_email binding sends confirmation email and o
   assert.ok(sentMessages[0].html.includes('Confirm Email Address'));
   assert.ok(sentMessages[0].text.includes('?verify='));
 
-  // Extract 6-digit code from the sent email subject and verify confirmation works end-to-end
   const codeMatch = sentMessages[0].subject.match(/Code:\s*(\d{6})/);
   assert.ok(codeMatch, 'Expected 6-digit code in email subject');
 
@@ -361,4 +389,95 @@ test('Cloudflare Email Service send_email binding sends confirmation email and o
   assert.equal(ver.status, 200);
   assert.equal(ver.data.account.emailVerified, true);
 });
+
+test('Admin dashboard API enforces password auth and computes demographics breakdown accurately', async () => {
+  const env = makeEnv({ ADMIN_PASSWORD: 'SuperSecretAdmin2026!' });
+
+  // Unauthenticated admin overview rejected
+  const unauth = await callApi(env, '/api/admin/overview');
+  assert.equal(unauth.status, 401);
+
+  // Wrong password rejected
+  const badLogin = await callApi(env, '/api/admin/login', {
+    method: 'POST',
+    body: { password: 'wrong-password' },
+  });
+  assert.equal(badLogin.status, 401);
+
+  // Seed 3 diverse members
+  const m1 = await callApi(env, '/api/auth/register', {
+    method: 'POST',
+    body: {
+      fullName: 'Aisha Bello',
+      email: 'aisha@example.com',
+      password: 'Password123!',
+      country: 'Nigeria',
+      age: 26,
+      gender: 'female',
+      occupation: 'Nurse',
+      agreesAfricaMustBeDefended: true,
+    },
+  });
+  await callApi(env, '/api/auth/verify-email', {
+    method: 'POST',
+    body: { email: 'aisha@example.com', code: m1.data.verificationPreview.code },
+  });
+
+  await callApi(env, '/api/auth/register', {
+    method: 'POST',
+    body: {
+      fullName: 'Jonas Becker',
+      email: 'jonas@example.com',
+      password: 'Password123!',
+      country: 'Germany',
+      age: 38,
+      gender: 'male',
+      occupation: 'Civil Engineer',
+      agreesAfricaMustBeDefended: true,
+    },
+  });
+
+  await callApi(env, '/api/auth/register', {
+    method: 'POST',
+    body: {
+      fullName: 'Marie Diop',
+      email: 'marie@example.com',
+      password: 'Password123!',
+      country: 'Senegal',
+      age: 32,
+      gender: 'female',
+      occupation: 'Nurse',
+      agreesAfricaMustBeDefended: true,
+    },
+  });
+
+  // Admin sign in
+  const login = await callApi(env, '/api/admin/login', {
+    method: 'POST',
+    body: { password: 'SuperSecretAdmin2026!' },
+  });
+  assert.equal(login.status, 200);
+  assert.ok(login.setCookie && login.setCookie.includes('bba_admin_session='));
+  const adminCookie = login.setCookie.split(';')[0];
+
+  const overview = await callApi(env, '/api/admin/overview', { cookie: adminCookie });
+  assert.equal(overview.status, 200);
+  assert.equal(overview.data.summary.totalMembers, 3);
+  assert.equal(overview.data.summary.verifiedMembers, 1);
+  assert.equal(overview.data.summary.pendingMembers, 2);
+  assert.equal(overview.data.summary.maleCount, 1);
+  assert.equal(overview.data.summary.femaleCount, 2);
+  assert.equal(overview.data.summary.countriesCount, 3);
+  assert.equal(overview.data.summary.averageAge, 32);
+  assert.equal(overview.data.summary.medianAge, 32);
+  assert.equal(overview.data.byOccupation[0].occupation, 'Nurse');
+  assert.equal(overview.data.byOccupation[0].count, 2);
+  assert.equal(overview.data.members.length, 3);
+
+  // Admin logout invalidates session
+  await callApi(env, '/api/admin/logout', { method: 'POST', cookie: adminCookie });
+  const afterLogout = await callApi(env, '/api/admin/overview', { cookie: adminCookie });
+  assert.equal(afterLogout.status, 401);
+});
+
 

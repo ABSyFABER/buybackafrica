@@ -1268,6 +1268,49 @@
                   <span class="form-error" id="error-country" role="alert"></span>
                 </div>
 
+                <div class="form-row-two">
+                  <div class="form-field">
+                    <label class="form-label" for="signup-age">Age</label>
+                    <input
+                      class="form-input"
+                      type="number"
+                      id="signup-age"
+                      name="age"
+                      min="13"
+                      max="120"
+                      inputmode="numeric"
+                      placeholder="e.g., 28"
+                      required
+                    />
+                    <span class="form-error" id="error-age" role="alert"></span>
+                  </div>
+
+                  <div class="form-field">
+                    <label class="form-label" for="signup-gender">Gender</label>
+                    <select class="form-select" id="signup-gender" name="gender" required>
+                      <option value="" disabled selected>Select</option>
+                      <option value="male">Male</option>
+                      <option value="female">Female</option>
+                      <option value="prefer_not_to_say">Prefer not to say</option>
+                    </select>
+                    <span class="form-error" id="error-gender" role="alert"></span>
+                  </div>
+                </div>
+
+                <div class="form-field">
+                  <label class="form-label" for="signup-occupation">What Do You Do?</label>
+                  <input
+                    class="form-input"
+                    type="text"
+                    id="signup-occupation"
+                    name="occupation"
+                    maxlength="120"
+                    placeholder="e.g., Engineer, Farmer, Nurse, Student, Entrepreneur"
+                    required
+                  />
+                  <span class="form-error" id="error-occupation" role="alert"></span>
+                </div>
+
                 <div class="form-field">
                   <label class="form-checkbox" for="signup-pledge">
                     <input type="checkbox" id="signup-pledge" name="agreesAfricaMustBeDefended" required />
@@ -1438,7 +1481,9 @@
                 <span class="portal-meta-sep" aria-hidden="true">&middot;</span>
                 <span class="portal-meta-item" id="portal-member-id">BBA-000000</span>
                 <span class="portal-meta-sep" aria-hidden="true">&middot;</span>
-                <span class="portal-meta-item" id="portal-member-country">Africa</span>
+                <span class="portal-meta-item" id="portal-member-country">Worldwide</span>
+                <span class="portal-meta-sep" aria-hidden="true">&middot;</span>
+                <span class="portal-meta-item" id="portal-member-demographics">Profile incomplete</span>
               </div>
             </div>
 
@@ -1447,11 +1492,89 @@
                 <span class="portal-stat-box__num" id="portal-proposal-count">0</span>
                 <span class="portal-stat-box__label">Proposals Submitted</span>
               </div>
+              <button type="button" class="btn btn--outline btn--sm" id="portal-edit-profile-btn" aria-expanded="false" aria-controls="portal-profile-panel">
+                Your Profile
+              </button>
               <button type="button" class="btn btn--outline btn--sm" id="portal-logout-btn">
                 Sign Out
               </button>
             </div>
           </header>
+
+          <!-- Collapsible Member Profile Editor (Country, Age, Gender, What You Do) -->
+          <section class="portal-panel portal-profile-panel" id="portal-profile-panel" aria-label="Member profile details" hidden>
+            <div class="portal-panel__head portal-panel__head--row">
+              <div>
+                <span class="portal-panel__eyebrow">About You</span>
+                <h3 class="portal-panel__title">Your Member Details</h3>
+                <p class="portal-panel__desc">
+                  Keep where you are from, your age, gender, and what you do up to date so the movement understands the skills and people standing behind Africa.
+                </p>
+              </div>
+              <button type="button" class="text-action-btn" id="portal-close-profile-btn">Close</button>
+            </div>
+
+            <div class="account-alert" id="profile-feedback-alert" role="status" aria-live="polite" hidden></div>
+
+            <form class="signup-form" id="profile-form" novalidate>
+              <div class="form-row-two">
+                <div class="form-field">
+                  <label class="form-label" for="profile-country">Country / Location</label>
+                  <select class="form-select" id="profile-country" name="country" required></select>
+                  <span class="form-error" id="error-profile-country" role="alert"></span>
+                </div>
+
+                <div class="form-field">
+                  <label class="form-label" for="profile-occupation">What Do You Do?</label>
+                  <input
+                    class="form-input"
+                    type="text"
+                    id="profile-occupation"
+                    name="occupation"
+                    maxlength="120"
+                    placeholder="e.g., Engineer, Farmer, Nurse, Student, Entrepreneur"
+                    required
+                  />
+                  <span class="form-error" id="error-profile-occupation" role="alert"></span>
+                </div>
+              </div>
+
+              <div class="form-row-two">
+                <div class="form-field">
+                  <label class="form-label" for="profile-age">Age</label>
+                  <input
+                    class="form-input"
+                    type="number"
+                    id="profile-age"
+                    name="age"
+                    min="13"
+                    max="120"
+                    inputmode="numeric"
+                    placeholder="e.g., 28"
+                    required
+                  />
+                  <span class="form-error" id="error-profile-age" role="alert"></span>
+                </div>
+
+                <div class="form-field">
+                  <label class="form-label" for="profile-gender">Gender</label>
+                  <select class="form-select" id="profile-gender" name="gender" required>
+                    <option value="" disabled selected>Select</option>
+                    <option value="male">Male</option>
+                    <option value="female">Female</option>
+                    <option value="prefer_not_to_say">Prefer not to say</option>
+                  </select>
+                  <span class="form-error" id="error-profile-gender" role="alert"></span>
+                </div>
+              </div>
+
+              <div>
+                <button type="submit" class="btn btn--primary" id="profile-save-btn">
+                  Save Profile Details
+                </button>
+              </div>
+            </form>
+          </section>
 
           <!-- Two-Column Workspace: Submit Prosperity Proposal + Member Submissions -->
           <div class="portal-grid">
@@ -1767,7 +1890,11 @@
 
       <div class="footer-bottom">
         <p>&copy; <span id="current-year">2026</span> #buybackafrica. Healing, not revenge. Building, not extracting.</p>
-        <a href="#top" class="footer-backtop">Back to Top &uarr;</a>
+        <div class="footer-bottom-links">
+          <a href="/admin" class="footer-backtop">Admin</a>
+          <span aria-hidden="true">&middot;</span>
+          <a href="#top" class="footer-backtop">Back to Top &uarr;</a>
+        </div>
       </div>
     </div>
   </footer>
