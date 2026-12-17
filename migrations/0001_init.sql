@@ -12,6 +12,7 @@ CREATE TABLE IF NOT EXISTS accounts (
   password_hash TEXT NOT NULL,
   country TEXT NOT NULL,
   is_african_descent INTEGER NOT NULL DEFAULT 0,
+  agrees_africa_must_be_defended INTEGER NOT NULL DEFAULT 1,
   email_verified INTEGER NOT NULL DEFAULT 0,
   email_verified_at TEXT,
   created_at TEXT NOT NULL,

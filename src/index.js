@@ -134,7 +134,7 @@ function serializeAccount(row) {
     fullName: row.full_name,
     email: row.email,
     country: row.country,
-    isAfricanDescent: Boolean(row.is_african_descent),
+    agreesAfricaMustBeDefended: Boolean(row.agrees_africa_must_be_defended ?? 1),
     emailVerified: Boolean(row.email_verified),
     emailVerifiedAt: row.email_verified_at || null,
     createdAt: row.created_at,
@@ -168,7 +168,7 @@ async function getAuthenticatedAccount(request, env) {
   const nowIso = new Date().toISOString();
 
   const row = await env.DB.prepare(
-    `SELECT a.id, a.member_id, a.full_name, a.email, a.country, a.is_african_descent,
+    `SELECT a.id, a.member_id, a.full_name, a.email, a.country, a.agrees_africa_must_be_defended,
             a.email_verified, a.email_verified_at, a.created_at, s.id AS session_id
      FROM sessions s
      INNER JOIN accounts a ON a.id = s.account_id
@@ -260,7 +260,7 @@ async function handleRegister(request, env) {
   const email = String(body.email || '').trim().toLowerCase();
   const password = String(body.password || '');
   const country = String(body.country || '').trim();
-  const isAfricanDescent = Boolean(body.isAfricanDescent);
+  const agreesAfricaMustBeDefended = body.agreesAfricaMustBeDefended === true;
 
   if (fullName.length < 2 || fullName.length > 120) {
     return jsonResponse({ ok: false, field: 'fullName', error: 'Please enter your full name (2–120 characters).' }, 400);
@@ -274,9 +274,19 @@ async function handleRegister(request, env) {
   if (country.length < 2 || country.length > 100) {
     return jsonResponse({ ok: false, field: 'country', error: 'Please select your country or region.' }, 400);
   }
+  if (!agreesAfricaMustBeDefended) {
+    return jsonResponse(
+      {
+        ok: false,
+        field: 'agreesAfricaMustBeDefended',
+        error: 'To open an account, please confirm that you agree that for anyone to be free anywhere, Africa must be defended.',
+      },
+      400
+    );
+  }
 
   const existing = await env.DB.prepare(
-    `SELECT id, member_id, full_name, email, country, is_african_descent, email_verified, created_at
+    `SELECT id, member_id, full_name, email, country, agrees_africa_must_be_defended, email_verified, created_at
      FROM accounts WHERE email = ? LIMIT 1`
   )
     .bind(email)
@@ -301,17 +311,17 @@ async function handleRegister(request, env) {
   if (existing) {
     await env.DB.prepare(
       `UPDATE accounts
-       SET full_name = ?, password_hash = ?, country = ?, is_african_descent = ?, updated_at = ?
+       SET full_name = ?, password_hash = ?, country = ?, agrees_africa_must_be_defended = 1, updated_at = ?
        WHERE id = ?`
     )
-      .bind(fullName, passwordHash, country, isAfricanDescent ? 1 : 0, nowIso, existing.id)
+      .bind(fullName, passwordHash, country, nowIso, existing.id)
       .run();
 
     account = {
       ...existing,
       full_name: fullName,
       country,
-      is_african_descent: isAfricanDescent ? 1 : 0,
+      agrees_africa_must_be_defended: 1,
     };
   } else {
     const accountId = crypto.randomUUID();
@@ -320,8 +330,8 @@ async function handleRegister(request, env) {
     await env.DB.prepare(
       `INSERT INTO accounts (
          id, member_id, full_name, email, password_hash, country,
-         is_african_descent, email_verified, created_at, updated_at
-       ) VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, ?)`
+         is_african_descent, agrees_africa_must_be_defended, email_verified, created_at, updated_at
+       ) VALUES (?, ?, ?, ?, ?, ?, 0, 1, 0, ?, ?)`
     )
       .bind(
         accountId,
@@ -330,7 +340,6 @@ async function handleRegister(request, env) {
         email,
         passwordHash,
         country,
-        isAfricanDescent ? 1 : 0,
         nowIso,
         nowIso
       )
@@ -342,7 +351,7 @@ async function handleRegister(request, env) {
       full_name: fullName,
       email,
       country,
-      is_african_descent: isAfricanDescent ? 1 : 0,
+      agrees_africa_must_be_defended: 1,
       email_verified: 0,
       email_verified_at: null,
       created_at: nowIso,
@@ -393,7 +402,7 @@ async function handleVerifyEmail(request, env) {
     const tokenHash = await sha256Hex(rawToken);
     record = await env.DB.prepare(
       `SELECT v.id AS verification_id, v.account_id, v.expires_at, v.consumed_at,
-              a.id, a.member_id, a.full_name, a.email, a.country, a.is_african_descent,
+              a.id, a.member_id, a.full_name, a.email, a.country, a.agrees_africa_must_be_defended,
               a.email_verified, a.email_verified_at, a.created_at
        FROM email_verifications v
        INNER JOIN accounts a ON a.id = v.account_id
@@ -412,7 +421,7 @@ async function handleVerifyEmail(request, env) {
     const codeHash = await sha256Hex(rawCode);
     record = await env.DB.prepare(
       `SELECT v.id AS verification_id, v.account_id, v.expires_at, v.consumed_at,
-              a.id, a.member_id, a.full_name, a.email, a.country, a.is_african_descent,
+              a.id, a.member_id, a.full_name, a.email, a.country, a.agrees_africa_must_be_defended,
               a.email_verified, a.email_verified_at, a.created_at
        FROM email_verifications v
        INNER JOIN accounts a ON a.id = v.account_id
@@ -502,7 +511,7 @@ async function handleResendVerification(request, env) {
   }
 
   const account = await env.DB.prepare(
-    `SELECT id, member_id, full_name, email, country, is_african_descent, email_verified
+    `SELECT id, member_id, full_name, email, country, agrees_africa_must_be_defended, email_verified
      FROM accounts WHERE email = ? LIMIT 1`
   )
     .bind(email)
@@ -579,7 +588,7 @@ async function handleLogin(request, env) {
 
   const account = await env.DB.prepare(
     `SELECT id, member_id, full_name, email, password_hash, country,
-            is_african_descent, email_verified, email_verified_at, created_at
+            agrees_africa_must_be_defended, email_verified, email_verified_at, created_at
      FROM accounts WHERE email = ? LIMIT 1`
   )
     .bind(email)

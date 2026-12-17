@@ -147,15 +147,29 @@ test('Non-political policy allows practical prosperity proposals and blocks poli
 test('Full account lifecycle: mandatory email confirmation + prosperity proposals + policy enforcement', async () => {
   const env = makeEnv();
 
-  // 1. Register new account
+  // 0. Register without agreeing to the uniting conviction -> rejected (400)
+  const missingPledge = await callApi(env, '/api/auth/register', {
+    method: 'POST',
+    body: {
+      fullName: 'Lukas Weber',
+      email: 'lukas@example.com',
+      password: 'StrongPassword123!',
+      country: 'Germany',
+      agreesAfricaMustBeDefended: false,
+    },
+  });
+  assert.equal(missingPledge.status, 400);
+  assert.equal(missingPledge.data.field, 'agreesAfricaMustBeDefended');
+
+  // 1. Register new account from anywhere in the world with the pledge confirmed
   const reg = await callApi(env, '/api/auth/register', {
     method: 'POST',
     body: {
       fullName: 'Aminata Diallo',
       email: 'aminata@example.com',
       password: 'StrongPassword123!',
-      country: 'Senegal',
-      isAfricanDescent: true,
+      country: 'Germany',
+      agreesAfricaMustBeDefended: true,
     },
   });
 

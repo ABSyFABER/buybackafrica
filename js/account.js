@@ -166,7 +166,7 @@
         email: String(formData.email || '').trim().toLowerCase(),
         password: String(formData.password || ''),
         country: String(formData.country || '').trim(),
-        isAfricanDescent: Boolean(formData.isAfricanDescent),
+        agreesAfricaMustBeDefended: Boolean(formData.agreesAfricaMustBeDefended),
       }),
     });
   }

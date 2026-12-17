@@ -290,12 +290,13 @@
     const emailInput = document.getElementById('signup-email');
     const passwordInput = document.getElementById('signup-password');
     const countrySelect = document.getElementById('signup-country');
-    const diasporaCheckbox = document.getElementById('signup-diaspora');
+    const pledgeCheckbox = document.getElementById('signup-pledge');
     const signupSubmitBtn = document.getElementById('signup-submit-btn');
     const errorName = document.getElementById('error-name');
     const errorEmail = document.getElementById('error-email');
     const errorPassword = document.getElementById('error-password');
     const errorCountry = document.getElementById('error-country');
+    const errorPledge = document.getElementById('error-pledge');
 
     // Login form elements
     const loginForm = document.getElementById('login-form');
@@ -713,6 +714,7 @@
     if (emailInput) emailInput.addEventListener('input', () => setFieldError(emailInput, errorEmail, ''));
     if (passwordInput) passwordInput.addEventListener('input', () => setFieldError(passwordInput, errorPassword, ''));
     if (countrySelect) countrySelect.addEventListener('change', () => setFieldError(countrySelect, errorCountry, ''));
+    if (pledgeCheckbox) pledgeCheckbox.addEventListener('change', () => setFieldError(pledgeCheckbox, errorPledge, ''));
     if (loginEmailInput) loginEmailInput.addEventListener('input', () => setFieldError(loginEmailInput, errorLoginEmail, ''));
     if (loginPasswordInput) loginPasswordInput.addEventListener('input', () => setFieldError(loginPasswordInput, errorLoginPassword, ''));
     if (verifyEmailInput) verifyEmailInput.addEventListener('input', () => setFieldError(verifyEmailInput, errorVerifyEmail, ''));
@@ -742,6 +744,7 @@
         const email = emailInput.value.trim().toLowerCase();
         const password = passwordInput.value;
         const country = countrySelect.value;
+        const agreesAfricaMustBeDefended = Boolean(pledgeCheckbox && pledgeCheckbox.checked);
 
         let valid = true;
         if (fullName.length < 2) {
@@ -757,7 +760,15 @@
           valid = false;
         }
         if (!country) {
-          setFieldError(countrySelect, errorCountry, 'Please select your country or region.');
+          setFieldError(countrySelect, errorCountry, 'Please select your country.');
+          valid = false;
+        }
+        if (!agreesAfricaMustBeDefended) {
+          setFieldError(
+            pledgeCheckbox,
+            errorPledge,
+            'To open an account, please confirm that you agree that for anyone to be free anywhere, Africa must be defended.'
+          );
           valid = false;
         }
         if (!valid) return;
@@ -772,7 +783,7 @@
             email,
             password,
             country,
-            isAfricanDescent: diasporaCheckbox.checked,
+            agreesAfricaMustBeDefended,
           });
 
           if (result && result.ok) {
@@ -804,6 +815,8 @@
             setFieldError(passwordInput, errorPassword, err.message);
           } else if (err.field === 'country') {
             setFieldError(countrySelect, errorCountry, err.message);
+          } else if (err.field === 'agreesAfricaMustBeDefended') {
+            setFieldError(pledgeCheckbox, errorPledge, err.message);
           } else {
             showAlert(authGlobalAlert, err.message || 'Unable to create account right now.', 'error');
           }

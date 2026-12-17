@@ -6,7 +6,7 @@ Full-stack Cloudflare Workers application and landing website for **#buybackafri
 
 ## Features
 
-- **Member Accounts with Mandatory Email Confirmation**: Members open an account with their name, email, password, and country/region. Accounts remain inactive until the member confirms their email address via the emailed confirmation link or 6-digit code.
+- **Inclusive Global Member Accounts with Mandatory Email Confirmation**: Open to people of all ethnic backgrounds worldwide who agree that for anyone to be free anywhere, Africa must be defended. Accounts remain inactive until the member confirms their email address via the emailed confirmation link or 6-digit code.
 - **Direct Prosperity Proposal Intake**: Confirmed members can sign in to their account portal and submit practical, actionable proposals across four categories:
   1. **Should Be Improved** — what currently exists in Africa that should be improved
   2. **Better Implemented** — what could be better implemented in Africa
@@ -32,10 +32,11 @@ Full-stack Cloudflare Workers application and landing website for **#buybackafri
 │       ├── email.js           # Pluggable confirmation email dispatcher (Cloudflare / Resend / Brevo)
 │       └── policy.js          # Authoritative non-political content policy engine
 ├── migrations/
-│   └── 0001_init.sql          # Cloudflare D1 schema (accounts, verifications, sessions, submissions)
+│   ├── 0001_init.sql          # Initial D1 schema (accounts, verifications, sessions, submissions)
+│   └── 0002_inclusive_pledge.sql # Inclusive membership conviction column
 ├── tests/
 │   └── worker.test.mjs        # Automated API & policy test suite (`npm test`)
-├── cloudflare.config.ts       # Cloudflare Worker configuration (`DB`, `ASSETS`, observability)
+├── wrangler.jsonc             # Cloudflare Worker config (`DB`, `ASSETS`, observability, Workers Builds)
 └── assets/
     ├── logos/                 # Official SVGs, favicon, OG image
     └── images/                # Optimized WebP & JPEG editorial photography
