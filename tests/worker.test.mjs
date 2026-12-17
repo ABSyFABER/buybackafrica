@@ -308,3 +308,57 @@ test('Full account lifecycle: mandatory email confirmation + prosperity proposal
   assert.equal(loginAgain.status, 200);
   assert.equal(loginAgain.data.account.emailVerified, true);
 });
+
+test('Cloudflare Email Service send_email binding sends confirmation email and omits preview payload', async () => {
+  const sentMessages = [];
+  const env = makeEnv({
+    EMAIL_FROM: 'noreply@buybackafrica.org',
+    EMAIL_FROM_NAME: '#buybackafrica',
+    EMAIL: {
+      async send(msg) {
+        sentMessages.push(msg);
+        return { messageId: 'cf-msg-123' };
+      },
+    },
+  });
+
+  const health = await callApi(env, '/api/health');
+  assert.equal(health.status, 200);
+  assert.equal(health.data.emailDeliveryConfigured, true);
+  assert.equal(health.data.emailProvider, 'cloudflare-email');
+  assert.equal(health.data.emailBindingAttached, true);
+  assert.equal(health.data.emailFromConfigured, true);
+
+  const reg = await callApi(env, '/api/auth/register', {
+    method: 'POST',
+    body: {
+      fullName: 'Samuel Osei',
+      email: 'samuel@example.com',
+      password: 'StrongPassword123!',
+      country: 'Ghana',
+      agreesAfricaMustBeDefended: true,
+    },
+  });
+
+  assert.equal(reg.status, 201);
+  assert.equal(reg.data.deliveryMode, 'email');
+  assert.equal(reg.data.deliveryProvider, 'cloudflare-email');
+  assert.equal(reg.data.verificationPreview, undefined);
+  assert.equal(sentMessages.length, 1);
+  assert.equal(sentMessages[0].to, 'samuel@example.com');
+  assert.equal(sentMessages[0].from.email, 'noreply@buybackafrica.org');
+  assert.ok(sentMessages[0].html.includes('Confirm Email Address'));
+  assert.ok(sentMessages[0].text.includes('?verify='));
+
+  // Extract 6-digit code from the sent email subject and verify confirmation works end-to-end
+  const codeMatch = sentMessages[0].subject.match(/Code:\s*(\d{6})/);
+  assert.ok(codeMatch, 'Expected 6-digit code in email subject');
+
+  const ver = await callApi(env, '/api/auth/verify-email', {
+    method: 'POST',
+    body: { email: 'samuel@example.com', code: codeMatch[1] },
+  });
+  assert.equal(ver.status, 200);
+  assert.equal(ver.data.account.emailVerified, true);
+});
+

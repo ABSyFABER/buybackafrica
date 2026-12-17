@@ -881,6 +881,8 @@ export default {
             ok: true,
             emailDeliveryConfigured: emailStatus.configured,
             emailProvider: emailStatus.provider,
+            emailBindingAttached: emailStatus.bindingAttached,
+            emailFromConfigured: emailStatus.fromConfigured,
           });
         }
 
@@ -916,6 +918,16 @@ export default {
 
         return jsonResponse({ ok: false, error: 'API route not found.' }, 404);
       } catch (error) {
+        if (error && error.isEmailDeliveryError) {
+          return jsonResponse(
+            {
+              ok: false,
+              code: error.code || 'EMAIL_DELIVERY_FAILED',
+              error: error.message,
+            },
+            502
+          );
+        }
         console.error(
           JSON.stringify({
             event: 'api_unhandled_error',

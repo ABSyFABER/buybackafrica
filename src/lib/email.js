@@ -20,16 +20,37 @@ function escapeHtml(value) {
 
 export function getEmailDeliveryStatus(env) {
   const fromAddress = (env?.EMAIL_FROM || '').trim();
-  if (env?.EMAIL && typeof env.EMAIL.send === 'function' && fromAddress) {
-    return { configured: true, provider: 'cloudflare-email' };
+  const hasCloudflareBinding = Boolean(env?.EMAIL && typeof env.EMAIL.send === 'function');
+  if (hasCloudflareBinding && fromAddress) {
+    return {
+      configured: true,
+      provider: 'cloudflare-email',
+      bindingAttached: true,
+      fromConfigured: true,
+    };
   }
   if ((env?.RESEND_API_KEY || '').trim() && fromAddress) {
-    return { configured: true, provider: 'resend' };
+    return {
+      configured: true,
+      provider: 'resend',
+      bindingAttached: hasCloudflareBinding,
+      fromConfigured: true,
+    };
   }
   if ((env?.BREVO_API_KEY || '').trim() && fromAddress) {
-    return { configured: true, provider: 'brevo' };
+    return {
+      configured: true,
+      provider: 'brevo',
+      bindingAttached: hasCloudflareBinding,
+      fromConfigured: true,
+    };
   }
-  return { configured: false, provider: 'preview' };
+  return {
+    configured: false,
+    provider: 'preview',
+    bindingAttached: hasCloudflareBinding,
+    fromConfigured: Boolean(fromAddress),
+  };
 }
 
 function buildConfirmationEmail({ fullName, memberId, verificationUrl, verificationCode, supportEmail }) {
@@ -117,7 +138,7 @@ function buildConfirmationEmail({ fullName, memberId, verificationUrl, verificat
 
 /**
  * Dispatches an email confirmation message via the configured provider.
- * Never throws ungracefully on missing provider; reports mode transparently.
+ * Uses Cloudflare Email Service (env.EMAIL binding) when EMAIL_FROM is set on an onboarded domain.
  */
 export async function sendVerificationEmail(env, payload) {
   const status = getEmailDeliveryStatus(env);
@@ -132,7 +153,9 @@ export async function sendVerificationEmail(env, payload) {
         event: 'email_verification_preview',
         recipient: payload.email,
         memberId: payload.memberId,
-        note: 'No live email provider secret configured; returning preview confirmation mode.',
+        bindingAttached: status.bindingAttached,
+        fromConfigured: status.fromConfigured,
+        note: 'Set EMAIL_FROM on an onboarded Cloudflare Email Sending domain (or configure BREVO_API_KEY / RESEND_API_KEY) for live inbox delivery.',
       })
     );
     return {
@@ -143,24 +166,58 @@ export async function sendVerificationEmail(env, payload) {
   }
 
   if (status.provider === 'cloudflare-email') {
-    const result = await env.EMAIL.send({
-      to: payload.email,
-      from: { email: fromAddress, name: fromName },
-      replyTo: supportEmail,
-      subject: content.subject,
-      html: content.html,
-      text: content.text,
-    });
-    console.log(
-      JSON.stringify({
-        event: 'email_verification_sent',
-        provider: 'cloudflare-email',
-        recipient: payload.email,
-        memberId: payload.memberId,
-        result,
-      })
-    );
-    return { delivered: true, mode: 'email', provider: 'cloudflare-email' };
+    try {
+      const result = await env.EMAIL.send({
+        to: payload.email,
+        from: { email: fromAddress, name: fromName },
+        replyTo: supportEmail,
+        subject: content.subject,
+        html: content.html,
+        text: content.text,
+      });
+      console.log(
+        JSON.stringify({
+          event: 'email_verification_sent',
+          provider: 'cloudflare-email',
+          recipient: payload.email,
+          memberId: payload.memberId,
+          messageId: result?.messageId || null,
+        })
+      );
+      return { delivered: true, mode: 'email', provider: 'cloudflare-email' };
+    } catch (err) {
+      const code = err?.code || null;
+      const message = err instanceof Error ? err.message : String(err);
+      console.error(
+        JSON.stringify({
+          event: 'cloudflare_email_send_failed',
+          code,
+          recipient: payload.email,
+          from: fromAddress,
+          error: message,
+        })
+      );
+      if (code === 'E_RECIPIENT_PLAN_RESTRICTED') {
+        const e = new Error(
+          'Email delivery is restricted to verified addresses on the current Cloudflare Workers Free plan. Upgrade to Workers Paid or verify this address in Cloudflare Email Routing.'
+        );
+        e.isEmailDeliveryError = true;
+        e.code = code;
+        throw e;
+      }
+      if (code === 'E_SENDER_NOT_VERIFIED') {
+        const e = new Error(
+          'The sender domain is not yet verified for Cloudflare Email Sending. Complete domain onboarding in Cloudflare Email Service.'
+        );
+        e.isEmailDeliveryError = true;
+        e.code = code;
+        throw e;
+      }
+      const e = new Error('Unable to send confirmation email via Cloudflare Email Service right now. Please try again shortly.');
+      e.isEmailDeliveryError = true;
+      e.code = code || 'EMAIL_DELIVERY_FAILED';
+      throw e;
+    }
   }
 
   if (status.provider === 'resend') {

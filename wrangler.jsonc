@@ -18,9 +18,15 @@
       "database_id": "818efb15-71d5-46c4-952e-5da053878138"
     }
   ],
+  "send_email": [
+    {
+      "name": "EMAIL"
+    }
+  ],
   "vars": {
     "APP_ORIGIN": "https://buybackafrica.buildandprotect.workers.dev",
-    "SUPPORT_EMAIL": "buybackafrica@proton.me"
+    "SUPPORT_EMAIL": "buybackafrica@proton.me",
+    "EMAIL_FROM_NAME": "#buybackafrica"
   },
   "observability": {
     "enabled": true,
