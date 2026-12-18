@@ -390,6 +390,114 @@ test('Cloudflare Email Service send_email binding sends confirmation email and o
   assert.equal(ver.data.account.emailVerified, true);
 });
 
+test('Resend API sends confirmation email from absyfaberconsulting.de, takes priority over send_email binding, and handles failures cleanly', async () => {
+  const originalFetch = globalThis.fetch;
+  const resendCalls = [];
+  let shouldFailResend = false;
+
+  globalThis.fetch = async (url, init) => {
+    if (String(url) === 'https://api.resend.com/emails') {
+      resendCalls.push({
+        url: String(url),
+        method: init?.method,
+        headers: init?.headers,
+        body: JSON.parse(init?.body || '{}'),
+      });
+      if (shouldFailResend) {
+        return new Response(
+          JSON.stringify({ statusCode: 400, name: 'validation_error', message: 'API key is invalid' }),
+          { status: 400, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+      return new Response(JSON.stringify({ id: 're_msg_987654' }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+    return originalFetch(url, init);
+  };
+
+  try {
+    const cfSent = [];
+    const env = makeEnv({
+      RESEND_API_KEY: 're_test_valid_key_123456',
+      EMAIL_FROM: 'noreply@absyfaberconsulting.de',
+      EMAIL_FROM_NAME: '#buybackafrica',
+      // Even if a Cloudflare send_email binding is attached, Resend must take priority
+      EMAIL: {
+        async send(msg) {
+          cfSent.push(msg);
+          return { messageId: 'should-not-be-used' };
+        },
+      },
+    });
+
+    const health = await callApi(env, '/api/health');
+    assert.equal(health.status, 200);
+    assert.equal(health.data.emailDeliveryConfigured, true);
+    assert.equal(health.data.emailProvider, 'resend');
+    assert.equal(health.data.emailFromConfigured, true);
+
+    const reg = await callApi(env, '/api/auth/register', {
+      method: 'POST',
+      body: {
+        fullName: 'Fatou Ndiaye',
+        email: 'fatou@example.com',
+        password: 'StrongPassword123!',
+        country: 'Senegal',
+        age: 28,
+        gender: 'female',
+        occupation: 'Software Engineer',
+        agreesAfricaMustBeDefended: true,
+      },
+    });
+
+    assert.equal(reg.status, 201);
+    assert.equal(reg.data.deliveryMode, 'email');
+    assert.equal(reg.data.deliveryProvider, 'resend');
+    assert.equal(reg.data.verificationPreview, undefined);
+    assert.equal(cfSent.length, 0);
+    assert.equal(resendCalls.length, 1);
+    assert.equal(resendCalls[0].headers.Authorization, 'Bearer re_test_valid_key_123456');
+    assert.equal(resendCalls[0].body.from, '#buybackafrica <noreply@absyfaberconsulting.de>');
+    assert.deepEqual(resendCalls[0].body.to, ['fatou@example.com']);
+    assert.equal(resendCalls[0].body.reply_to, 'buybackafrica@proton.me');
+    assert.ok(resendCalls[0].body.html.includes('Confirm Email Address'));
+    assert.ok(resendCalls[0].body.text.includes('?verify='));
+
+    const codeMatch = resendCalls[0].body.subject.match(/Code:\s*(\d{6})/);
+    assert.ok(codeMatch, 'Expected 6-digit code in Resend email subject');
+
+    const ver = await callApi(env, '/api/auth/verify-email', {
+      method: 'POST',
+      body: { email: 'fatou@example.com', code: codeMatch[1] },
+    });
+    assert.equal(ver.status, 200);
+    assert.equal(ver.data.account.emailVerified, true);
+
+    // Resend API error maps to structured 502 delivery error
+    shouldFailResend = true;
+    const failedReg = await callApi(env, '/api/auth/register', {
+      method: 'POST',
+      body: {
+        fullName: 'Kwame Mensah',
+        email: 'kwame@example.com',
+        password: 'StrongPassword123!',
+        country: 'Ghana',
+        age: 35,
+        gender: 'male',
+        occupation: 'Electrician',
+        agreesAfricaMustBeDefended: true,
+      },
+    });
+    assert.equal(failedReg.status, 502);
+    assert.equal(failedReg.data.ok, false);
+    assert.equal(failedReg.data.code, 'EMAIL_PROVIDER_CONFIG_ERROR');
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test('Admin dashboard API enforces password auth and computes demographics breakdown accurately', async () => {
   const env = makeEnv({ ADMIN_PASSWORD: 'SuperSecretAdmin2026!' });
 

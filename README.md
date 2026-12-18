@@ -44,17 +44,18 @@ Full-stack Cloudflare Workers application and landing website for **#buybackafri
 
 ## Email Delivery Configuration
 
-Confirmation emails are dispatched automatically by [`src/lib/email.js`](./src/lib/email.js). To activate live inbox delivery, configure **one** of the following on the `buybackafrica` Worker:
+Confirmation emails are dispatched automatically by [`src/lib/email.js`](./src/lib/email.js). The Worker is configured to send via **Resend** using the verified `absyfaberconsulting.de` domain:
 
-1. **Brevo** (works with a single verified sender address — no custom domain required):
+1. **Resend** (configured default):
+   - Variable `EMAIL_FROM` = `noreply@absyfaberconsulting.de` (configured in `wrangler.jsonc`)
+   - Variable `EMAIL_FROM_NAME` = `#buybackafrica`
+   - Secret `RESEND_API_KEY` (set via `wrangler secret put RESEND_API_KEY` or Cloudflare Dashboard)
+2. **Brevo** (optional alternative):
    - Secret `BREVO_API_KEY`
-   - Variable `EMAIL_FROM` (e.g. `buybackafrica@proton.me`)
-2. **Resend**:
-   - Secret `RESEND_API_KEY`
-   - Variable `EMAIL_FROM` (e.g. `accounts@yourdomain.com`)
-3. **Cloudflare Email Sending** (once a custom domain is onboarded to Cloudflare):
+   - Variable `EMAIL_FROM`
+3. **Cloudflare Email Sending** (optional alternative):
    - `send_email` binding named `EMAIL`
-   - Variable `EMAIL_FROM` (e.g. `accounts@yourdomain.com`)
+   - Variable `EMAIL_FROM`
 
 Until an email provider secret is configured, the Worker operates in transparent **Confirmation Preview Mode** (accounts still strictly require confirmation before sign-in or submitting proposals).
 

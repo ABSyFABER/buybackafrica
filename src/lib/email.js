@@ -2,9 +2,9 @@
  * #buybackafrica — Transactional Email Verification Dispatcher
  * ============================================================
  * Supports:
- *   1. Cloudflare Email Sending binding (env.EMAIL + env.EMAIL_FROM)
- *   2. Resend REST API (env.RESEND_API_KEY + env.EMAIL_FROM)
- *   3. Brevo Transactional Email API (env.BREVO_API_KEY + env.EMAIL_FROM)
+ *   1. Resend REST API (env.RESEND_API_KEY + env.EMAIL_FROM)
+ *   2. Brevo Transactional Email API (env.BREVO_API_KEY + env.EMAIL_FROM)
+ *   3. Cloudflare Email Sending binding (env.EMAIL + env.EMAIL_FROM)
  *   4. Preview fallback when no provider secret is configured yet
  *      (still strictly requires the member to complete email confirmation).
  */
@@ -21,14 +21,6 @@ function escapeHtml(value) {
 export function getEmailDeliveryStatus(env) {
   const fromAddress = (env?.EMAIL_FROM || '').trim();
   const hasCloudflareBinding = Boolean(env?.EMAIL && typeof env.EMAIL.send === 'function');
-  if (hasCloudflareBinding && fromAddress) {
-    return {
-      configured: true,
-      provider: 'cloudflare-email',
-      bindingAttached: true,
-      fromConfigured: true,
-    };
-  }
   if ((env?.RESEND_API_KEY || '').trim() && fromAddress) {
     return {
       configured: true,
@@ -42,6 +34,14 @@ export function getEmailDeliveryStatus(env) {
       configured: true,
       provider: 'brevo',
       bindingAttached: hasCloudflareBinding,
+      fromConfigured: true,
+    };
+  }
+  if (hasCloudflareBinding && fromAddress) {
+    return {
+      configured: true,
+      provider: 'cloudflare-email',
+      bindingAttached: true,
       fromConfigured: true,
     };
   }
@@ -138,7 +138,7 @@ function buildConfirmationEmail({ fullName, memberId, verificationUrl, verificat
 
 /**
  * Dispatches an email confirmation message via the configured provider.
- * Uses Cloudflare Email Service (env.EMAIL binding) when EMAIL_FROM is set on an onboarded domain.
+ * Uses Resend (env.RESEND_API_KEY + env.EMAIL_FROM) when configured.
  */
 export async function sendVerificationEmail(env, payload) {
   const status = getEmailDeliveryStatus(env);
@@ -155,7 +155,7 @@ export async function sendVerificationEmail(env, payload) {
         memberId: payload.memberId,
         bindingAttached: status.bindingAttached,
         fromConfigured: status.fromConfigured,
-        note: 'Set EMAIL_FROM on an onboarded Cloudflare Email Sending domain (or configure BREVO_API_KEY / RESEND_API_KEY) for live inbox delivery.',
+        note: 'Set RESEND_API_KEY (or BREVO_API_KEY / Cloudflare Email Sending) and EMAIL_FROM for live inbox delivery.',
       })
     );
     return {
@@ -221,36 +221,78 @@ export async function sendVerificationEmail(env, payload) {
   }
 
   if (status.provider === 'resend') {
-    const res = await fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${env.RESEND_API_KEY}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        from: `${fromName} <${fromAddress}>`,
-        to: [payload.email],
-        reply_to: supportEmail,
-        subject: content.subject,
-        html: content.html,
-        text: content.text,
-      }),
-    });
-
-    if (!res.ok) {
-      const errText = await res.text().catch(() => '');
+    const apiKey = (env.RESEND_API_KEY || '').trim();
+    let res;
+    try {
+      res = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          from: `${fromName} <${fromAddress}>`,
+          to: [payload.email],
+          reply_to: supportEmail,
+          subject: content.subject,
+          html: content.html,
+          text: content.text,
+        }),
+      });
+    } catch (err) {
       console.error(
         JSON.stringify({
-          event: 'email_verification_failed',
-          provider: 'resend',
-          status: res.status,
-          error: errText.slice(0, 300),
+          event: 'resend_email_send_failed',
+          recipient: payload.email,
+          from: fromAddress,
+          error: err instanceof Error ? err.message : String(err),
         })
       );
-      throw new Error('Unable to send confirmation email right now. Please try again shortly.');
+      const e = new Error('Unable to reach the email delivery service right now. Please try again shortly.');
+      e.isEmailDeliveryError = true;
+      e.code = 'EMAIL_DELIVERY_FAILED';
+      throw e;
     }
 
-    return { delivered: true, mode: 'email', provider: 'resend' };
+    const resText = await res.text().catch(() => '');
+    let resJson = null;
+    try {
+      resJson = resText ? JSON.parse(resText) : null;
+    } catch {
+      resJson = null;
+    }
+
+    if (!res.ok) {
+      const errorName = resJson?.name || null;
+      const errorMessage = resJson?.message || resText.slice(0, 300);
+      console.error(
+        JSON.stringify({
+          event: 'resend_email_send_failed',
+          provider: 'resend',
+          status: res.status,
+          errorName,
+          recipient: payload.email,
+          from: fromAddress,
+          error: errorMessage,
+        })
+      );
+      const e = new Error('Unable to send confirmation email right now. Please try again shortly.');
+      e.isEmailDeliveryError = true;
+      e.code = errorName === 'validation_error' ? 'EMAIL_PROVIDER_CONFIG_ERROR' : 'EMAIL_DELIVERY_FAILED';
+      throw e;
+    }
+
+    console.log(
+      JSON.stringify({
+        event: 'email_verification_sent',
+        provider: 'resend',
+        recipient: payload.email,
+        memberId: payload.memberId,
+        messageId: resJson?.id || null,
+      })
+    );
+
+    return { delivered: true, mode: 'email', provider: 'resend', messageId: resJson?.id || null };
   }
 
   if (status.provider === 'brevo') {
