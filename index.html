@@ -1908,5 +1908,18 @@
   <!-- Modular Scripts -->
   <script src="js/account.js" defer></script>
   <script src="js/main.js" defer></script>
+
+  <!-- Ko-fi Floating Donate Widget (Themed to #buybackafrica gold & matte-black palette) -->
+  <script src="https://storage.ko-fi.com/cdn/scripts/overlay-widget.js"></script>
+  <script>
+    if (typeof kofiWidgetOverlay !== 'undefined') {
+      kofiWidgetOverlay.draw('buybackafrica', {
+        'type': 'floating-chat',
+        'floating-chat.donateButton.text': 'Donate',
+        'floating-chat.donateButton.background-color': '#d4a938',
+        'floating-chat.donateButton.text-color': '#0a0a0a'
+      });
+    }
+  </script>
 </body>
 </html>

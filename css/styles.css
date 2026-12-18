@@ -2716,3 +2716,43 @@ ol {
     display: none;
   }
 }
+
+/* 18. Ko-fi Floating Donate Widget (Matte-Black & Gold Theme Alignment)
+   -------------------------------------------------------------------------- */
+.floating-chat-kofi-popup-iframe,
+.floating-chat-kofi-popup-iframe-mobi {
+  border: 1px solid rgba(212, 169, 56, 0.45) !important;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.75) !important;
+  border-radius: 6px !important;
+}
+
+.floating-chat-kofi-popup-iframe-closer,
+.floating-chat-kofi-popup-iframe-closer-mobi {
+  background-color: var(--color-gold) !important;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.65) !important;
+}
+
+.floating-chat-kofi-popup-iframe-notice,
+.floating-chat-kofi-popup-iframe-notice-mobi {
+  background-color: var(--color-bg-elevated) !important;
+  color: var(--color-text-secondary) !important;
+  border-top-color: var(--color-border-hairline) !important;
+}
+
+.floating-chat-kofi-popup-iframe-notice a,
+.floating-chat-kofi-popup-iframe-notice-mobi a {
+  color: var(--color-gold) !important;
+}
+
+/* Keep the floating Donate button cleanly above the fixed mobile quick-join bar */
+@media (max-width: 1023px) {
+  .floatingchat-container-wrap,
+  .floatingchat-container-wrap-mobi {
+    bottom: 72px !important;
+  }
+
+  .floating-chat-kofi-popup-iframe,
+  .floating-chat-kofi-popup-iframe-mobi {
+    bottom: 136px !important;
+  }
+}
