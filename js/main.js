@@ -33,8 +33,8 @@
     if (mobileJoinBar && joinSection) {
       const joinRect = joinSection.getBoundingClientRect();
       const pastHero = window.scrollY > window.innerHeight * 0.65;
-      const inJoinSection = joinRect.top < window.innerHeight * 0.85 && joinRect.bottom > 0;
-      const shouldShow = pastHero && !inJoinSection;
+      const reachedJoinOrFooter = joinRect.top < window.innerHeight * 0.85;
+      const shouldShow = pastHero && !reachedJoinOrFooter;
       mobileJoinBar.classList.toggle('is-shown', shouldShow);
       mobileJoinBar.setAttribute('aria-hidden', String(!shouldShow));
     }
@@ -112,7 +112,7 @@
           }
         });
       },
-      { threshold: 0.05, rootMargin: '0px 0px -10px 0px' }
+      { threshold: 0.01, rootMargin: '0px 0px 40px 0px' }
     );
 
     revealEls.forEach((el) => revealObserver.observe(el));
