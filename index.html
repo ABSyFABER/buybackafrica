@@ -1891,6 +1891,16 @@
                   kofiwidget2.draw();
                 }
               </script>
+              <script type="text/javascript">
+                (function () {
+                  var kofiBtn = document.querySelector('.social-kofi a.kofi-button');
+                  if (kofiBtn) {
+                    kofiBtn.setAttribute('title', 'Support #buybackafrica');
+                    kofiBtn.setAttribute('aria-label', 'Support #buybackafrica');
+                    kofiBtn.setAttribute('rel', 'noopener noreferrer');
+                  }
+                })();
+              </script>
             </li>
           </ul>
           <a href="mailto:buybackafrica@proton.me" class="footer-email">buybackafrica@proton.me</a>
