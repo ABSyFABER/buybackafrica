@@ -2564,6 +2564,7 @@ ol {
 .social-list {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 0.65rem;
 }
 
@@ -2585,6 +2586,61 @@ ol {
   border-color: var(--color-gold);
   color: var(--color-gold);
   background-color: rgba(212, 169, 56, 0.06);
+}
+
+.social-kofi {
+  display: inline-flex;
+  align-items: center;
+}
+
+.social-kofi .btn-container {
+  display: inline-flex !important;
+  min-width: 0 !important;
+}
+
+.social-kofi a.kofi-button {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  height: 42px !important;
+  min-width: 0 !important;
+  padding: 0 14px !important;
+  line-height: 1 !important;
+  border-radius: var(--radius-none) !important;
+  border: 1px solid var(--color-border-hairline) !important;
+  box-shadow: none !important;
+  font-family: var(--font-sans) !important;
+  font-size: 0.72rem !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.14em !important;
+  transition:
+    border-color var(--duration-fast) ease,
+    background-color var(--duration-fast) ease !important;
+}
+
+.social-kofi a.kofi-button span.kofitext {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 7px !important;
+  line-height: 1 !important;
+  letter-spacing: 0.14em !important;
+  color: var(--color-text-secondary) !important;
+  text-shadow: none !important;
+  transition: color var(--duration-fast) ease !important;
+}
+
+.social-kofi a.kofi-button img.kofiimg {
+  margin: 0 !important;
+}
+
+.social-kofi a.kofi-button:hover {
+  opacity: 1 !important;
+  border-color: var(--color-gold) !important;
+  background-color: rgba(212, 169, 56, 0.06) !important;
+}
+
+.social-kofi a.kofi-button:hover span.kofitext {
+  color: var(--color-gold) !important;
 }
 
 .footer-email {
@@ -2714,45 +2770,5 @@ ol {
 @media (min-width: 1024px) {
   .mobile-join-bar {
     display: none;
-  }
-}
-
-/* 18. Ko-fi Floating Donate Widget (Matte-Black & Gold Theme Alignment)
-   -------------------------------------------------------------------------- */
-.floating-chat-kofi-popup-iframe,
-.floating-chat-kofi-popup-iframe-mobi {
-  border: 1px solid rgba(212, 169, 56, 0.45) !important;
-  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.75) !important;
-  border-radius: 6px !important;
-}
-
-.floating-chat-kofi-popup-iframe-closer,
-.floating-chat-kofi-popup-iframe-closer-mobi {
-  background-color: var(--color-gold) !important;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.65) !important;
-}
-
-.floating-chat-kofi-popup-iframe-notice,
-.floating-chat-kofi-popup-iframe-notice-mobi {
-  background-color: var(--color-bg-elevated) !important;
-  color: var(--color-text-secondary) !important;
-  border-top-color: var(--color-border-hairline) !important;
-}
-
-.floating-chat-kofi-popup-iframe-notice a,
-.floating-chat-kofi-popup-iframe-notice-mobi a {
-  color: var(--color-gold) !important;
-}
-
-/* Keep the floating Donate button cleanly above the fixed mobile quick-join bar */
-@media (max-width: 1023px) {
-  .floatingchat-container-wrap,
-  .floatingchat-container-wrap-mobi {
-    bottom: 72px !important;
-  }
-
-  .floating-chat-kofi-popup-iframe,
-  .floating-chat-kofi-popup-iframe-mobi {
-    bottom: 136px !important;
   }
 }

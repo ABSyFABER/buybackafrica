@@ -1883,6 +1883,15 @@
                 </svg>
               </a>
             </li>
+            <li class="social-kofi">
+              <script type="text/javascript" src="https://storage.ko-fi.com/cdn/widget/Widget_2.js"></script>
+              <script type="text/javascript">
+                if (typeof kofiwidget2 !== 'undefined') {
+                  kofiwidget2.init('DONATE', '#000000', 'S1P42CL0YB');
+                  kofiwidget2.draw();
+                }
+              </script>
+            </li>
           </ul>
           <a href="mailto:buybackafrica@proton.me" class="footer-email">buybackafrica@proton.me</a>
         </div>
@@ -1908,18 +1917,5 @@
   <!-- Modular Scripts -->
   <script src="js/account.js" defer></script>
   <script src="js/main.js" defer></script>
-
-  <!-- Ko-fi Floating Donate Widget (Themed to #buybackafrica gold & matte-black palette) -->
-  <script src="https://storage.ko-fi.com/cdn/scripts/overlay-widget.js"></script>
-  <script>
-    if (typeof kofiWidgetOverlay !== 'undefined') {
-      kofiWidgetOverlay.draw('buybackafrica', {
-        'type': 'floating-chat',
-        'floating-chat.donateButton.text': 'Donate',
-        'floating-chat.donateButton.background-color': '#d4a938',
-        'floating-chat.donateButton.text-color': '#0a0a0a'
-      });
-    }
-  </script>
 </body>
 </html>
