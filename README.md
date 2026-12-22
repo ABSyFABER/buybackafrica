@@ -44,11 +44,12 @@ Full-stack Cloudflare Workers application and landing website for **#buybackafri
 
 ## Email Delivery Configuration
 
-Confirmation emails are dispatched automatically by [`src/lib/email.js`](./src/lib/email.js). The Worker is configured to send via **Resend** using the verified `absyfaberconsulting.de` domain:
+Confirmation emails and admin registration notifications are dispatched automatically by [`src/lib/email.js`](./src/lib/email.js). Whenever a user registers an account, a summary email with their member details is sent to `ADMIN_NOTIFY_EMAIL` (`buybackafrica@proton.me` by default) with `Reply-To` set to the new member's email address. The Worker is configured to send via **Resend** using the verified `absyfaberconsulting.de` domain:
 
 1. **Resend** (configured default):
    - Variable `EMAIL_FROM` = `noreply@absyfaberconsulting.de` (configured in `wrangler.jsonc`)
    - Variable `EMAIL_FROM_NAME` = `#buybackafrica`
+   - Variable `ADMIN_NOTIFY_EMAIL` = `buybackafrica@proton.me`
    - Secret `RESEND_API_KEY` (set via `wrangler secret put RESEND_API_KEY` or Cloudflare Dashboard)
 2. **Brevo** (optional alternative):
    - Secret `BREVO_API_KEY`

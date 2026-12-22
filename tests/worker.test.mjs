@@ -70,7 +70,7 @@ function makeEnv(overrides = {}) {
   };
 }
 
-async function callApi(env, pathname, { method = 'GET', body, cookie } = {}) {
+async function callApi(env, pathname, { method = 'GET', body, cookie, ctx } = {}) {
   const headers = new Headers();
   if (body !== undefined) {
     headers.set('Content-Type', 'application/json');
@@ -83,7 +83,7 @@ async function callApi(env, pathname, { method = 'GET', body, cookie } = {}) {
     headers,
     body: body !== undefined ? JSON.stringify(body) : undefined,
   });
-  const res = await worker.fetch(req, env);
+  const res = await worker.fetch(req, env, ctx);
   const data = await res.json();
   const setCookie = res.headers.get('Set-Cookie');
   return { status: res.status, data, setCookie };
@@ -373,11 +373,22 @@ test('Cloudflare Email Service send_email binding sends confirmation email and o
   assert.equal(reg.data.deliveryMode, 'email');
   assert.equal(reg.data.deliveryProvider, 'cloudflare-email');
   assert.equal(reg.data.verificationPreview, undefined);
-  assert.equal(sentMessages.length, 1);
+  assert.equal(sentMessages.length, 2);
   assert.equal(sentMessages[0].to, 'samuel@example.com');
   assert.equal(sentMessages[0].from.email, 'noreply@buybackafrica.org');
   assert.ok(sentMessages[0].html.includes('Confirm Email Address'));
   assert.ok(sentMessages[0].text.includes('?verify='));
+
+  // Second message is the admin registration notification to buybackafrica@proton.me
+  assert.equal(sentMessages[1].to, 'buybackafrica@proton.me');
+  assert.equal(sentMessages[1].replyTo, 'samuel@example.com');
+  assert.ok(sentMessages[1].subject.includes('Samuel Osei'));
+  assert.ok(sentMessages[1].text.includes('Samuel Osei'));
+  assert.ok(sentMessages[1].text.includes('samuel@example.com'));
+  assert.ok(sentMessages[1].text.includes('Ghana'));
+  assert.ok(sentMessages[1].text.includes('41'));
+  assert.ok(sentMessages[1].text.includes('Male'));
+  assert.ok(sentMessages[1].text.includes('Agronomist'));
 
   const codeMatch = sentMessages[0].subject.match(/Code:\s*(\d{6})/);
   assert.ok(codeMatch, 'Expected 6-digit code in email subject');
@@ -457,13 +468,26 @@ test('Resend API sends confirmation email from absyfaberconsulting.de, takes pri
     assert.equal(reg.data.deliveryProvider, 'resend');
     assert.equal(reg.data.verificationPreview, undefined);
     assert.equal(cfSent.length, 0);
-    assert.equal(resendCalls.length, 1);
+    assert.equal(resendCalls.length, 2);
     assert.equal(resendCalls[0].headers.Authorization, 'Bearer re_test_valid_key_123456');
     assert.equal(resendCalls[0].body.from, '#buybackafrica <noreply@absyfaberconsulting.de>');
     assert.deepEqual(resendCalls[0].body.to, ['fatou@example.com']);
     assert.equal(resendCalls[0].body.reply_to, 'buybackafrica@proton.me');
     assert.ok(resendCalls[0].body.html.includes('Confirm Email Address'));
     assert.ok(resendCalls[0].body.text.includes('?verify='));
+
+    // Second Resend call notifies buybackafrica@proton.me with member details
+    assert.deepEqual(resendCalls[1].body.to, ['buybackafrica@proton.me']);
+    assert.equal(resendCalls[1].body.from, '#buybackafrica <noreply@absyfaberconsulting.de>');
+    assert.equal(resendCalls[1].body.reply_to, 'fatou@example.com');
+    assert.ok(resendCalls[1].body.subject.includes('New #buybackafrica Member Registration'));
+    assert.ok(resendCalls[1].body.subject.includes('Fatou Ndiaye'));
+    assert.ok(resendCalls[1].body.text.includes(reg.data.memberId));
+    assert.ok(resendCalls[1].body.text.includes('Senegal'));
+    assert.ok(resendCalls[1].body.text.includes('28'));
+    assert.ok(resendCalls[1].body.text.includes('Female'));
+    assert.ok(resendCalls[1].body.text.includes('Software Engineer'));
+    assert.ok(resendCalls[1].body.html.includes('https://buybackafrica.buildandprotect.workers.dev/admin'));
 
     const codeMatch = resendCalls[0].body.subject.match(/Code:\s*(\d{6})/);
     assert.ok(codeMatch, 'Expected 6-digit code in Resend email subject');
@@ -586,6 +610,123 @@ test('Admin dashboard API enforces password auth and computes demographics break
   await callApi(env, '/api/admin/logout', { method: 'POST', cookie: adminCookie });
   const afterLogout = await callApi(env, '/api/admin/overview', { cookie: adminCookie });
   assert.equal(afterLogout.status, 401);
+});
+
+test('Admin registration notification uses ctx.waitUntil, escapes HTML, notes updates, and never blocks registration on failure', async () => {
+  const originalFetch = globalThis.fetch;
+  const resendCalls = [];
+  let failAdminEmail = false;
+
+  globalThis.fetch = async (url, init) => {
+    if (String(url) === 'https://api.resend.com/emails') {
+      const payload = JSON.parse(init?.body || '{}');
+      resendCalls.push(payload);
+      if (failAdminEmail && Array.isArray(payload.to) && payload.to.includes('buybackafrica@proton.me')) {
+        return new Response(
+          JSON.stringify({ statusCode: 500, name: 'application_error', message: 'Transient provider outage' }),
+          { status: 500, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+      return new Response(JSON.stringify({ id: `re_msg_${resendCalls.length}` }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+    return originalFetch(url, init);
+  };
+
+  try {
+    const env = makeEnv({
+      RESEND_API_KEY: 're_test_valid_key_123456',
+      EMAIL_FROM: 'noreply@absyfaberconsulting.de',
+      EMAIL_FROM_NAME: '#buybackafrica',
+      ADMIN_NOTIFY_EMAIL: 'buybackafrica@proton.me',
+    });
+
+    const backgroundTasks = [];
+    const ctx = {
+      waitUntil(promise) {
+        backgroundTasks.push(promise);
+      },
+    };
+
+    // 1. New registration with special characters uses ctx.waitUntil and escapes HTML
+    const reg = await callApi(env, '/api/auth/register', {
+      method: 'POST',
+      ctx,
+      body: {
+        fullName: 'Kofi <Script> & Mensah',
+        email: 'kofi@example.com',
+        password: 'StrongPassword123!',
+        country: 'Ghana',
+        age: 31,
+        gender: 'prefer_not_to_say',
+        occupation: 'Solar & Water <Builder>',
+        agreesAfricaMustBeDefended: true,
+      },
+    });
+    assert.equal(reg.status, 201);
+    assert.equal(backgroundTasks.length, 1);
+    await Promise.all(backgroundTasks);
+
+    assert.equal(resendCalls.length, 2);
+    const adminMsg = resendCalls[1];
+    assert.deepEqual(adminMsg.to, ['buybackafrica@proton.me']);
+    assert.equal(adminMsg.reply_to, 'kofi@example.com');
+    assert.ok(adminMsg.subject.startsWith('New #buybackafrica Member Registration'));
+    assert.ok(adminMsg.text.includes('Prefer not to say'));
+    assert.ok(adminMsg.html.includes('Kofi &lt;Script&gt; &amp; Mensah'));
+    assert.ok(adminMsg.html.includes('Solar &amp; Water &lt;Builder&gt;'));
+    assert.ok(!adminMsg.html.includes('<Script>'));
+
+    // 2. Re-registering unconfirmed email sends an updated pending registration alert
+    backgroundTasks.length = 0;
+    const regUpdate = await callApi(env, '/api/auth/register', {
+      method: 'POST',
+      ctx,
+      body: {
+        fullName: 'Kofi Mensah',
+        email: 'kofi@example.com',
+        password: 'StrongPassword123!',
+        country: 'Senegal',
+        age: 32,
+        gender: 'male',
+        occupation: 'Agronomist',
+        agreesAfricaMustBeDefended: true,
+      },
+    });
+    assert.equal(regUpdate.status, 201);
+    await Promise.all(backgroundTasks);
+
+    const updateAdminMsg = resendCalls[3];
+    assert.deepEqual(updateAdminMsg.to, ['buybackafrica@proton.me']);
+    assert.ok(updateAdminMsg.subject.startsWith('Updated Pending #buybackafrica Registration'));
+    assert.ok(updateAdminMsg.text.includes('Senegal'));
+    assert.ok(updateAdminMsg.text.includes('Updated unconfirmed registration'));
+
+    // 3. Admin notification failure must NOT break user registration
+    failAdminEmail = true;
+    backgroundTasks.length = 0;
+    const resilientReg = await callApi(env, '/api/auth/register', {
+      method: 'POST',
+      ctx,
+      body: {
+        fullName: 'Nadia Traore',
+        email: 'nadia@example.com',
+        password: 'StrongPassword123!',
+        country: 'Mali',
+        age: 27,
+        gender: 'female',
+        occupation: 'Pharmacist',
+        agreesAfricaMustBeDefended: true,
+      },
+    });
+    assert.equal(resilientReg.status, 201);
+    assert.equal(resilientReg.data.ok, true);
+    await Promise.all(backgroundTasks);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });
 
 

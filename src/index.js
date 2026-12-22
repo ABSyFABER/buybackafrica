@@ -15,7 +15,11 @@ import {
   timingSafeEqualStrings,
   verifyPassword,
 } from './lib/crypto.js';
-import { getEmailDeliveryStatus, sendVerificationEmail } from './lib/email.js';
+import {
+  getEmailDeliveryStatus,
+  sendAdminRegistrationNotification,
+  sendVerificationEmail,
+} from './lib/email.js';
 import {
   PROPOSAL_CATEGORIES,
   PROPOSAL_SECTORS,
@@ -290,7 +294,7 @@ async function issueEmailVerification(request, env, account) {
   };
 }
 
-async function handleRegister(request, env) {
+async function handleRegister(request, env, ctx) {
   const parsed = await readJsonBody(request);
   if (parsed.error) return jsonResponse({ ok: false, error: parsed.error }, parsed.status);
 
@@ -421,6 +425,35 @@ async function handleRegister(request, env) {
   }
 
   const verification = await issueEmailVerification(request, env, account);
+
+  const origin = getRequestOrigin(request, env);
+  const adminNotificationPromise = sendAdminRegistrationNotification(env, {
+    memberId: account.member_id,
+    fullName: account.full_name,
+    email: account.email,
+    country: account.country,
+    age: account.age,
+    gender: account.gender,
+    occupation: account.occupation,
+    agreesAfricaMustBeDefended: Boolean(account.agrees_africa_must_be_defended),
+    createdAt: account.created_at,
+    isUpdate: Boolean(existing),
+    adminUrl: `${origin}/admin`,
+  }).catch((err) => {
+    console.error(
+      JSON.stringify({
+        event: 'admin_registration_notification_failed',
+        memberId: account.member_id,
+        error: err instanceof Error ? err.message : String(err),
+      })
+    );
+  });
+
+  if (ctx && typeof ctx.waitUntil === 'function') {
+    ctx.waitUntil(adminNotificationPromise);
+  } else {
+    await adminNotificationPromise;
+  }
 
   console.log(
     JSON.stringify({
@@ -1248,7 +1281,7 @@ async function handleAdminOverview(request, env) {
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const { pathname } = url;
 
@@ -1266,7 +1299,7 @@ export default {
         }
 
         if (pathname === '/api/auth/register' && request.method === 'POST') {
-          return await handleRegister(request, env);
+          return await handleRegister(request, env, ctx);
         }
         if (pathname === '/api/auth/verify-email' && request.method === 'POST') {
           return await handleVerifyEmail(request, env);

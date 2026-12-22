@@ -136,6 +136,245 @@ function buildConfirmationEmail({ fullName, memberId, verificationUrl, verificat
   return { subject, text, html };
 }
 
+function formatGenderLabel(gender) {
+  const normalized = String(gender || '').trim().toLowerCase();
+  if (normalized === 'male') return 'Male';
+  if (normalized === 'female') return 'Female';
+  if (normalized === 'prefer_not_to_say') return 'Prefer not to say';
+  return 'Not specified';
+}
+
+function formatUtcTimestamp(isoString) {
+  if (!isoString) return 'Unknown';
+  const d = new Date(isoString);
+  if (Number.isNaN(d.getTime())) return String(isoString);
+  return d.toISOString().replace('T', ' ').replace(/\.\d{3}Z$/, ' UTC');
+}
+
+function buildAdminRegistrationEmail({
+  memberId,
+  fullName,
+  email,
+  country,
+  age,
+  gender,
+  occupation,
+  agreesAfricaMustBeDefended,
+  createdAt,
+  isUpdate,
+  adminUrl,
+}) {
+  const genderLabel = formatGenderLabel(gender);
+  const ageDisplay = age !== null && age !== undefined && age !== '' ? String(age) : 'Not specified';
+  const occupationDisplay = String(occupation || '').trim() || 'Not specified';
+  const countryDisplay = String(country || '').trim() || 'Not specified';
+  const registeredAt = formatUtcTimestamp(createdAt);
+  const registrationType = isUpdate ? 'Updated unconfirmed registration' : 'New account';
+  const pledgeLabel = agreesAfricaMustBeDefended
+    ? 'Yes — "For anyone to be free anywhere, Africa must be defended."'
+    : 'No';
+  const dashboardUrl = adminUrl || 'https://buybackafrica.buildandprotect.workers.dev/admin';
+
+  const subject = isUpdate
+    ? `Updated Pending #buybackafrica Registration — ${fullName} (${countryDisplay})`
+    : `New #buybackafrica Member Registration — ${fullName} (${countryDisplay})`;
+
+  const text = [
+    `#BUYBACKAFRICA — ${isUpdate ? 'Updated Pending Member Registration' : 'New Member Registration'}`,
+    ``,
+    `A user has registered an account on #buybackafrica:`,
+    ``,
+    `Full Name:         ${fullName}`,
+    `Email Address:     ${email}`,
+    `Member ID:         ${memberId}`,
+    `Country:           ${countryDisplay}`,
+    `Age:               ${ageDisplay}`,
+    `Gender:            ${genderLabel}`,
+    `Occupation:        ${occupationDisplay}`,
+    `Conviction Pledge: ${pledgeLabel}`,
+    `Registration Type: ${registrationType}`,
+    `Email Status:      Pending email confirmation`,
+    `Registered At:     ${registeredAt}`,
+    ``,
+    `You can reply directly to this email to contact ${fullName}.`,
+    `Admin Dashboard: ${dashboardUrl}`,
+  ].join('\n');
+
+  const safeName = escapeHtml(fullName);
+  const safeEmail = escapeHtml(email);
+  const safeMemberId = escapeHtml(memberId);
+  const safeCountry = escapeHtml(countryDisplay);
+  const safeAge = escapeHtml(ageDisplay);
+  const safeGender = escapeHtml(genderLabel);
+  const safeOccupation = escapeHtml(occupationDisplay);
+  const safePledge = escapeHtml(pledgeLabel);
+  const safeType = escapeHtml(registrationType);
+  const safeRegisteredAt = escapeHtml(registeredAt);
+  const safeDashboardUrl = escapeHtml(dashboardUrl);
+  const headingText = isUpdate ? 'Updated Pending Registration' : 'New Member Registration';
+
+  const row = (label, valueHtml) => `
+            <tr>
+              <td style="padding:10px 12px;border-bottom:1px solid #242424;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;color:#9E9E9E;width:38%;vertical-align:top;">
+                ${label}
+              </td>
+              <td style="padding:10px 12px;border-bottom:1px solid #242424;font-size:14px;color:#FFFFFF;font-weight:600;vertical-align:top;">
+                ${valueHtml}
+              </td>
+            </tr>`;
+
+  const html = `<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8" /></head>
+<body style="margin:0;padding:0;background-color:#0A0A0A;color:#FFFFFF;font-family:Montserrat,Arial,sans-serif;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#0A0A0A;padding:32px 16px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:580px;background-color:#111111;border:1px solid #333333;padding:32px;">
+          <tr>
+            <td style="padding-bottom:18px;border-bottom:1px solid #2A2A2A;">
+              <div style="font-size:22px;font-weight:800;letter-spacing:0.06em;color:#FFFFFF;">#BUYBACKAFRICA</div>
+              <div style="font-size:11px;letter-spacing:0.2em;text-transform:uppercase;color:#D4A938;margin-top:6px;">${headingText}</div>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:20px 0 14px 0;font-size:14px;line-height:1.6;color:#E5E5E5;">
+              A member has registered an account on <strong>#buybackafrica</strong>. Here are their submitted details:
+            </td>
+          </tr>
+          <tr>
+            <td>
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#000000;border:1px solid #2A2A2A;border-collapse:collapse;">
+                ${row('Full Name', safeName)}
+                ${row('Email', `<a href="mailto:${safeEmail}" style="color:#D4A938;text-decoration:none;">${safeEmail}</a>`)}
+                ${row('Member ID', `<span style="color:#D4A938;">${safeMemberId}</span>`)}
+                ${row('Country', safeCountry)}
+                ${row('Age', safeAge)}
+                ${row('Gender', safeGender)}
+                ${row('Occupation', safeOccupation)}
+                ${row('Conviction', safePledge)}
+                ${row('Type', safeType)}
+                ${row('Email Status', 'Pending email confirmation')}
+                ${row('Registered At', safeRegisteredAt)}
+              </table>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:24px 0 8px 0;">
+              <a href="${safeDashboardUrl}" style="display:inline-block;background-color:#D4A938;color:#0A0A0A;text-decoration:none;font-weight:800;font-size:12px;letter-spacing:0.14em;text-transform:uppercase;padding:12px 22px;">
+                Open Admin Dashboard
+              </a>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding-top:16px;font-size:12px;line-height:1.6;color:#949494;">
+              Reply directly to this email to reach ${safeName} at <a href="mailto:${safeEmail}" style="color:#C8C8C8;">${safeEmail}</a>.
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+
+  return { subject, text, html };
+}
+
+async function dispatchEmailViaProvider(env, status, { to, toName, replyTo, subject, html, text }) {
+  const fromAddress = (env?.EMAIL_FROM || '').trim();
+  const fromName = (env?.EMAIL_FROM_NAME || '#buybackafrica').trim();
+
+  if (status.provider === 'cloudflare-email') {
+    const result = await env.EMAIL.send({
+      to,
+      from: { email: fromAddress, name: fromName },
+      replyTo,
+      subject,
+      html,
+      text,
+    });
+    return {
+      delivered: true,
+      mode: 'email',
+      provider: 'cloudflare-email',
+      messageId: result?.messageId || null,
+    };
+  }
+
+  if (status.provider === 'resend') {
+    const apiKey = (env.RESEND_API_KEY || '').trim();
+    const res = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        from: `${fromName} <${fromAddress}>`,
+        to: [to],
+        reply_to: replyTo,
+        subject,
+        html,
+        text,
+      }),
+    });
+
+    const resText = await res.text().catch(() => '');
+    let resJson = null;
+    try {
+      resJson = resText ? JSON.parse(resText) : null;
+    } catch {
+      resJson = null;
+    }
+
+    if (!res.ok) {
+      const error = new Error(resJson?.message || resText.slice(0, 300) || `HTTP ${res.status}`);
+      error.provider = 'resend';
+      error.status = res.status;
+      error.errorName = resJson?.name || null;
+      throw error;
+    }
+
+    return {
+      delivered: true,
+      mode: 'email',
+      provider: 'resend',
+      messageId: resJson?.id || null,
+    };
+  }
+
+  if (status.provider === 'brevo') {
+    const res = await fetch('https://api.brevo.com/v3/smtp/email', {
+      method: 'POST',
+      headers: {
+        'api-key': env.BREVO_API_KEY,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        sender: { name: fromName, email: fromAddress },
+        to: [{ email: to, name: toName || to }],
+        replyTo: { email: replyTo, name: toName || fromName },
+        subject,
+        htmlContent: html,
+        textContent: text,
+      }),
+    });
+
+    if (!res.ok) {
+      const errText = await res.text().catch(() => '');
+      const error = new Error(errText.slice(0, 300) || `HTTP ${res.status}`);
+      error.provider = 'brevo';
+      error.status = res.status;
+      throw error;
+    }
+
+    return { delivered: true, mode: 'email', provider: 'brevo', messageId: null };
+  }
+
+  return { delivered: false, mode: 'preview', provider: 'preview' };
+}
+
 /**
  * Dispatches an email confirmation message via the configured provider.
  * Uses Resend (env.RESEND_API_KEY + env.EMAIL_FROM) when configured.
@@ -143,7 +382,6 @@ function buildConfirmationEmail({ fullName, memberId, verificationUrl, verificat
 export async function sendVerificationEmail(env, payload) {
   const status = getEmailDeliveryStatus(env);
   const fromAddress = (env?.EMAIL_FROM || '').trim();
-  const fromName = (env?.EMAIL_FROM_NAME || '#buybackafrica').trim();
   const supportEmail = (env?.SUPPORT_EMAIL || 'buybackafrica@proton.me').trim();
   const content = buildConfirmationEmail({ ...payload, supportEmail });
 
@@ -165,27 +403,28 @@ export async function sendVerificationEmail(env, payload) {
     };
   }
 
-  if (status.provider === 'cloudflare-email') {
-    try {
-      const result = await env.EMAIL.send({
-        to: payload.email,
-        from: { email: fromAddress, name: fromName },
-        replyTo: supportEmail,
-        subject: content.subject,
-        html: content.html,
-        text: content.text,
-      });
-      console.log(
-        JSON.stringify({
-          event: 'email_verification_sent',
-          provider: 'cloudflare-email',
-          recipient: payload.email,
-          memberId: payload.memberId,
-          messageId: result?.messageId || null,
-        })
-      );
-      return { delivered: true, mode: 'email', provider: 'cloudflare-email' };
-    } catch (err) {
+  try {
+    const result = await dispatchEmailViaProvider(env, status, {
+      to: payload.email,
+      toName: payload.fullName,
+      replyTo: supportEmail,
+      subject: content.subject,
+      html: content.html,
+      text: content.text,
+    });
+
+    console.log(
+      JSON.stringify({
+        event: 'email_verification_sent',
+        provider: result.provider,
+        recipient: payload.email,
+        memberId: payload.memberId,
+        messageId: result.messageId || null,
+      })
+    );
+    return result;
+  } catch (err) {
+    if (status.provider === 'cloudflare-email') {
       const code = err?.code || null;
       const message = err instanceof Error ? err.message : String(err);
       console.error(
@@ -218,115 +457,115 @@ export async function sendVerificationEmail(env, payload) {
       e.code = code || 'EMAIL_DELIVERY_FAILED';
       throw e;
     }
-  }
 
-  if (status.provider === 'resend') {
-    const apiKey = (env.RESEND_API_KEY || '').trim();
-    let res;
-    try {
-      res = await fetch('https://api.resend.com/emails', {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${apiKey}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          from: `${fromName} <${fromAddress}>`,
-          to: [payload.email],
-          reply_to: supportEmail,
-          subject: content.subject,
-          html: content.html,
-          text: content.text,
-        }),
-      });
-    } catch (err) {
-      console.error(
-        JSON.stringify({
-          event: 'resend_email_send_failed',
-          recipient: payload.email,
-          from: fromAddress,
-          error: err instanceof Error ? err.message : String(err),
-        })
-      );
-      const e = new Error('Unable to reach the email delivery service right now. Please try again shortly.');
-      e.isEmailDeliveryError = true;
-      e.code = 'EMAIL_DELIVERY_FAILED';
-      throw e;
-    }
-
-    const resText = await res.text().catch(() => '');
-    let resJson = null;
-    try {
-      resJson = resText ? JSON.parse(resText) : null;
-    } catch {
-      resJson = null;
-    }
-
-    if (!res.ok) {
-      const errorName = resJson?.name || null;
-      const errorMessage = resJson?.message || resText.slice(0, 300);
+    if (status.provider === 'resend') {
+      const errorName = err?.errorName || null;
+      const errorMessage = err instanceof Error ? err.message : String(err);
       console.error(
         JSON.stringify({
           event: 'resend_email_send_failed',
           provider: 'resend',
-          status: res.status,
+          status: err?.status || null,
           errorName,
           recipient: payload.email,
           from: fromAddress,
           error: errorMessage,
         })
       );
-      const e = new Error('Unable to send confirmation email right now. Please try again shortly.');
+      const e = new Error(
+        err?.status
+          ? 'Unable to send confirmation email right now. Please try again shortly.'
+          : 'Unable to reach the email delivery service right now. Please try again shortly.'
+      );
       e.isEmailDeliveryError = true;
       e.code = errorName === 'validation_error' ? 'EMAIL_PROVIDER_CONFIG_ERROR' : 'EMAIL_DELIVERY_FAILED';
       throw e;
     }
 
-    console.log(
-      JSON.stringify({
-        event: 'email_verification_sent',
-        provider: 'resend',
-        recipient: payload.email,
-        memberId: payload.memberId,
-        messageId: resJson?.id || null,
-      })
-    );
-
-    return { delivered: true, mode: 'email', provider: 'resend', messageId: resJson?.id || null };
-  }
-
-  if (status.provider === 'brevo') {
-    const res = await fetch('https://api.brevo.com/v3/smtp/email', {
-      method: 'POST',
-      headers: {
-        'api-key': env.BREVO_API_KEY,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        sender: { name: fromName, email: fromAddress },
-        to: [{ email: payload.email, name: payload.fullName }],
-        replyTo: { email: supportEmail, name: fromName },
-        subject: content.subject,
-        htmlContent: content.html,
-        textContent: content.text,
-      }),
-    });
-
-    if (!res.ok) {
-      const errText = await res.text().catch(() => '');
+    if (status.provider === 'brevo') {
       console.error(
         JSON.stringify({
           event: 'email_verification_failed',
           provider: 'brevo',
-          status: res.status,
-          error: errText.slice(0, 300),
+          status: err?.status || null,
+          error: err instanceof Error ? err.message : String(err),
         })
       );
       throw new Error('Unable to send confirmation email right now. Please try again shortly.');
     }
 
-    return { delivered: true, mode: 'email', provider: 'brevo' };
+    throw err;
+  }
+}
+
+/**
+ * Sends a registration notification email to buybackafrica@proton.me (or env.ADMIN_NOTIFY_EMAIL)
+ * containing the newly registered user's details.
+ * Never throws so an admin notification failure cannot block member registration.
+ */
+export async function sendAdminRegistrationNotification(env, payload) {
+  const status = getEmailDeliveryStatus(env);
+  const adminEmail = (env?.ADMIN_NOTIFY_EMAIL || env?.SUPPORT_EMAIL || 'buybackafrica@proton.me').trim();
+  const fromAddress = (env?.EMAIL_FROM || '').trim();
+
+  if (!adminEmail) {
+    return { delivered: false, mode: 'skipped', provider: status.provider };
   }
 
-  return { delivered: false, mode: 'preview', provider: 'preview' };
+  if (!status.configured) {
+    console.log(
+      JSON.stringify({
+        event: 'admin_registration_notification_preview',
+        recipient: adminEmail,
+        memberId: payload.memberId,
+        memberEmail: payload.email,
+      })
+    );
+    return { delivered: false, mode: 'preview', provider: 'preview' };
+  }
+
+  const content = buildAdminRegistrationEmail(payload);
+
+  try {
+    const result = await dispatchEmailViaProvider(env, status, {
+      to: adminEmail,
+      toName: '#buybackafrica Admin',
+      replyTo: payload.email,
+      subject: content.subject,
+      html: content.html,
+      text: content.text,
+    });
+
+    console.log(
+      JSON.stringify({
+        event: 'admin_registration_notification_sent',
+        provider: result.provider,
+        recipient: adminEmail,
+        memberId: payload.memberId,
+        memberEmail: payload.email,
+        messageId: result.messageId || null,
+      })
+    );
+    return result;
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    console.error(
+      JSON.stringify({
+        event: 'admin_registration_notification_failed',
+        provider: status.provider,
+        status: err?.status || null,
+        errorName: err?.errorName || null,
+        recipient: adminEmail,
+        from: fromAddress,
+        memberId: payload.memberId,
+        error: message,
+      })
+    );
+    return {
+      delivered: false,
+      mode: 'error',
+      provider: status.provider,
+      error: message,
+    };
+  }
 }

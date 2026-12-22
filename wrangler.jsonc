@@ -21,6 +21,7 @@
   "vars": {
     "APP_ORIGIN": "https://buybackafrica.buildandprotect.workers.dev",
     "SUPPORT_EMAIL": "buybackafrica@proton.me",
+    "ADMIN_NOTIFY_EMAIL": "buybackafrica@proton.me",
     "EMAIL_FROM": "noreply@absyfaberconsulting.de",
     "EMAIL_FROM_NAME": "#buybackafrica"
   },
