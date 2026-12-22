@@ -18,6 +18,7 @@ import {
 import {
   getEmailDeliveryStatus,
   sendAdminRegistrationNotification,
+  sendAdminSubmissionNotification,
   sendVerificationEmail,
 } from './lib/email.js';
 import {
@@ -791,7 +792,7 @@ async function handleListSubmissions(request, env) {
   });
 }
 
-async function handleCreateSubmission(request, env) {
+async function handleCreateSubmission(request, env, ctx) {
   const account = await getAuthenticatedAccount(request, env);
   if (!account) {
     return jsonResponse(
@@ -925,6 +926,39 @@ async function handleCreateSubmission(request, env) {
     status: 'received',
     created_at: createdAt,
   });
+
+  const origin = getRequestOrigin(request, env);
+  const adminNotificationPromise = sendAdminSubmissionNotification(env, {
+    referenceCode: submission.referenceCode,
+    categoryLabel: submission.categoryLabel,
+    title: submission.title,
+    region: submission.region,
+    sector: submission.sector,
+    description: submission.description,
+    directImpact: submission.directImpact,
+    createdAt: submission.createdAt,
+    authorName: account.full_name,
+    authorEmail: account.email,
+    authorMemberId: account.member_id,
+    authorCountry: account.country,
+    authorOccupation: account.occupation,
+    adminUrl: `${origin}/admin`,
+  }).catch((err) => {
+    console.error(
+      JSON.stringify({
+        event: 'admin_submission_notification_failed',
+        referenceCode: submission.referenceCode,
+        memberId: account.member_id,
+        error: err instanceof Error ? err.message : String(err),
+      })
+    );
+  });
+
+  if (ctx && typeof ctx.waitUntil === 'function') {
+    ctx.waitUntil(adminNotificationPromise);
+  } else {
+    await adminNotificationPromise;
+  }
 
   console.log(
     JSON.stringify({
@@ -1323,7 +1357,7 @@ export default {
           return await handleListSubmissions(request, env);
         }
         if (pathname === '/api/submissions' && request.method === 'POST') {
-          return await handleCreateSubmission(request, env);
+          return await handleCreateSubmission(request, env, ctx);
         }
 
         const deleteMatch = pathname.match(/^\/api\/submissions\/([a-f0-9-]{36})$/i);

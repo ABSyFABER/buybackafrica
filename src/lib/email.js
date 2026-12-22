@@ -569,3 +569,238 @@ export async function sendAdminRegistrationNotification(env, payload) {
     };
   }
 }
+
+function formatMultilineHtml(value) {
+  return escapeHtml(value).replace(/\r\n|\r|\n/g, '<br />');
+}
+
+function buildAdminSubmissionEmail({
+  referenceCode,
+  categoryLabel,
+  title,
+  region,
+  sector,
+  description,
+  directImpact,
+  createdAt,
+  authorName,
+  authorEmail,
+  authorMemberId,
+  authorCountry,
+  authorOccupation,
+  adminUrl,
+}) {
+  const submittedAt = formatUtcTimestamp(createdAt);
+  const dashboardUrl = adminUrl || 'https://buybackafrica.buildandprotect.workers.dev/admin';
+  const occupationDisplay = String(authorOccupation || '').trim() || 'Not specified';
+  const authorCountryDisplay = String(authorCountry || '').trim() || 'Not specified';
+
+  const subject = `New #buybackafrica Suggestion [${referenceCode}] — ${title}`;
+
+  const text = [
+    `#BUYBACKAFRICA — New Prosperity Suggestion Submitted`,
+    ``,
+    `Reference:    ${referenceCode}`,
+    `Category:     ${categoryLabel}`,
+    `Title:        ${title}`,
+    `Region:       ${region}`,
+    `Sector:       ${sector}`,
+    `Submitted At: ${submittedAt}`,
+    ``,
+    `--- Practical Proposal ---`,
+    description,
+    ``,
+    `--- Direct Impact for the People ---`,
+    directImpact,
+    ``,
+    `--- Submitted By ---`,
+    `Full Name:    ${authorName}`,
+    `Email:        ${authorEmail}`,
+    `Member ID:    ${authorMemberId}`,
+    `Country:      ${authorCountryDisplay}`,
+    `Occupation:   ${occupationDisplay}`,
+    ``,
+    `You can reply directly to this email to contact ${authorName}.`,
+    `Admin Dashboard: ${dashboardUrl}`,
+  ].join('\n');
+
+  const safeRef = escapeHtml(referenceCode);
+  const safeCategory = escapeHtml(categoryLabel);
+  const safeTitle = escapeHtml(title);
+  const safeRegion = escapeHtml(region);
+  const safeSector = escapeHtml(sector);
+  const safeDescriptionHtml = formatMultilineHtml(description);
+  const safeImpactHtml = formatMultilineHtml(directImpact);
+  const safeSubmittedAt = escapeHtml(submittedAt);
+  const safeAuthorName = escapeHtml(authorName);
+  const safeAuthorEmail = escapeHtml(authorEmail);
+  const safeAuthorMemberId = escapeHtml(authorMemberId);
+  const safeAuthorCountry = escapeHtml(authorCountryDisplay);
+  const safeAuthorOccupation = escapeHtml(occupationDisplay);
+  const safeDashboardUrl = escapeHtml(dashboardUrl);
+
+  const row = (label, valueHtml) => `
+            <tr>
+              <td style="padding:10px 12px;border-bottom:1px solid #242424;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;color:#9E9E9E;width:36%;vertical-align:top;">
+                ${label}
+              </td>
+              <td style="padding:10px 12px;border-bottom:1px solid #242424;font-size:14px;color:#FFFFFF;font-weight:600;vertical-align:top;">
+                ${valueHtml}
+              </td>
+            </tr>`;
+
+  const html = `<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8" /></head>
+<body style="margin:0;padding:0;background-color:#0A0A0A;color:#FFFFFF;font-family:Montserrat,Arial,sans-serif;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#0A0A0A;padding:32px 16px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background-color:#111111;border:1px solid #333333;padding:32px;">
+          <tr>
+            <td style="padding-bottom:18px;border-bottom:1px solid #2A2A2A;">
+              <div style="font-size:22px;font-weight:800;letter-spacing:0.06em;color:#FFFFFF;">#BUYBACKAFRICA</div>
+              <div style="font-size:11px;letter-spacing:0.2em;text-transform:uppercase;color:#D4A938;margin-top:6px;">New Prosperity Suggestion</div>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:20px 0 12px 0;">
+              <div style="font-size:18px;font-weight:800;color:#FFFFFF;line-height:1.35;">${safeTitle}</div>
+              <div style="font-size:12px;letter-spacing:0.12em;text-transform:uppercase;color:#D4A938;margin-top:6px;">${safeRef} &middot; ${safeCategory}</div>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding-bottom:18px;">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#000000;border:1px solid #2A2A2A;border-collapse:collapse;">
+                ${row('Reference', `<span style="color:#D4A938;">${safeRef}</span>`)}
+                ${row('Category', safeCategory)}
+                ${row('Region', safeRegion)}
+                ${row('Sector', safeSector)}
+                ${row('Submitted At', safeSubmittedAt)}
+              </table>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding-bottom:16px;">
+              <div style="font-size:11px;letter-spacing:0.18em;text-transform:uppercase;color:#D4A938;margin-bottom:8px;">Practical Proposal</div>
+              <div style="background-color:#000000;border:1px solid #2A2A2A;padding:16px;font-size:14px;line-height:1.65;color:#E5E5E5;">
+                ${safeDescriptionHtml}
+              </div>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding-bottom:20px;">
+              <div style="font-size:11px;letter-spacing:0.18em;text-transform:uppercase;color:#D4A938;margin-bottom:8px;">Direct Impact for the People</div>
+              <div style="background-color:#000000;border:1px solid #2A2A2A;padding:16px;font-size:14px;line-height:1.65;color:#E5E5E5;">
+                ${safeImpactHtml}
+              </div>
+            </td>
+          </tr>
+          <tr>
+            <td>
+              <div style="font-size:11px;letter-spacing:0.18em;text-transform:uppercase;color:#9E9E9E;margin-bottom:8px;">Submitted By</div>
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#000000;border:1px solid #2A2A2A;border-collapse:collapse;">
+                ${row('Full Name', safeAuthorName)}
+                ${row('Email', `<a href="mailto:${safeAuthorEmail}" style="color:#D4A938;text-decoration:none;">${safeAuthorEmail}</a>`)}
+                ${row('Member ID', `<span style="color:#D4A938;">${safeAuthorMemberId}</span>`)}
+                ${row('Country', safeAuthorCountry)}
+                ${row('Occupation', safeAuthorOccupation)}
+              </table>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:24px 0 8px 0;">
+              <a href="${safeDashboardUrl}" style="display:inline-block;background-color:#D4A938;color:#0A0A0A;text-decoration:none;font-weight:800;font-size:12px;letter-spacing:0.14em;text-transform:uppercase;padding:12px 22px;">
+                Open Admin Dashboard
+              </a>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding-top:16px;font-size:12px;line-height:1.6;color:#949494;">
+              Reply directly to this email to reach ${safeAuthorName} at <a href="mailto:${safeAuthorEmail}" style="color:#C8C8C8;">${safeAuthorEmail}</a>.
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+
+  return { subject, text, html };
+}
+
+/**
+ * Sends a notification email to buybackafrica@proton.me (or env.ADMIN_NOTIFY_EMAIL)
+ * whenever a member submits a prosperity suggestion/proposal.
+ * Never throws so an admin notification failure cannot block proposal submission.
+ */
+export async function sendAdminSubmissionNotification(env, payload) {
+  const status = getEmailDeliveryStatus(env);
+  const adminEmail = (env?.ADMIN_NOTIFY_EMAIL || env?.SUPPORT_EMAIL || 'buybackafrica@proton.me').trim();
+  const fromAddress = (env?.EMAIL_FROM || '').trim();
+
+  if (!adminEmail) {
+    return { delivered: false, mode: 'skipped', provider: status.provider };
+  }
+
+  if (!status.configured) {
+    console.log(
+      JSON.stringify({
+        event: 'admin_submission_notification_preview',
+        recipient: adminEmail,
+        referenceCode: payload.referenceCode,
+        memberId: payload.authorMemberId,
+        memberEmail: payload.authorEmail,
+      })
+    );
+    return { delivered: false, mode: 'preview', provider: 'preview' };
+  }
+
+  const content = buildAdminSubmissionEmail(payload);
+
+  try {
+    const result = await dispatchEmailViaProvider(env, status, {
+      to: adminEmail,
+      toName: '#buybackafrica Admin',
+      replyTo: payload.authorEmail,
+      subject: content.subject,
+      html: content.html,
+      text: content.text,
+    });
+
+    console.log(
+      JSON.stringify({
+        event: 'admin_submission_notification_sent',
+        provider: result.provider,
+        recipient: adminEmail,
+        referenceCode: payload.referenceCode,
+        memberId: payload.authorMemberId,
+        memberEmail: payload.authorEmail,
+        messageId: result.messageId || null,
+      })
+    );
+    return result;
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    console.error(
+      JSON.stringify({
+        event: 'admin_submission_notification_failed',
+        provider: status.provider,
+        status: err?.status || null,
+        errorName: err?.errorName || null,
+        recipient: adminEmail,
+        from: fromAddress,
+        referenceCode: payload.referenceCode,
+        memberId: payload.authorMemberId,
+        error: message,
+      })
+    );
+    return {
+      delivered: false,
+      mode: 'error',
+      provider: status.provider,
+      error: message,
+    };
+  }
+}

@@ -729,4 +729,153 @@ test('Admin registration notification uses ctx.waitUntil, escapes HTML, notes up
   }
 });
 
+test('Suggestion submission notifies buybackafrica@proton.me via ctx.waitUntil, skips blocked political drafts, and never blocks submission on email error', async () => {
+  const originalFetch = globalThis.fetch;
+  const resendCalls = [];
+  let failAdminEmail = false;
+
+  globalThis.fetch = async (url, init) => {
+    if (String(url) === 'https://api.resend.com/emails') {
+      const payload = JSON.parse(init?.body || '{}');
+      resendCalls.push(payload);
+      if (failAdminEmail && Array.isArray(payload.to) && payload.to.includes('buybackafrica@proton.me')) {
+        return new Response(
+          JSON.stringify({ statusCode: 500, name: 'application_error', message: 'Temporary mail outage' }),
+          { status: 500, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+      return new Response(JSON.stringify({ id: `re_sub_${resendCalls.length}` }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+    return originalFetch(url, init);
+  };
+
+  try {
+    const env = makeEnv({
+      RESEND_API_KEY: 're_test_valid_key_123456',
+      EMAIL_FROM: 'noreply@absyfaberconsulting.de',
+      EMAIL_FROM_NAME: '#buybackafrica',
+      ADMIN_NOTIFY_EMAIL: 'buybackafrica@proton.me',
+    });
+
+    const backgroundTasks = [];
+    const ctx = {
+      waitUntil(promise) {
+        backgroundTasks.push(promise);
+      },
+    };
+
+    // Register & confirm member first
+    const reg = await callApi(env, '/api/auth/register', {
+      method: 'POST',
+      ctx,
+      body: {
+        fullName: 'Ibrahima Fall',
+        email: 'ibrahima@example.com',
+        password: 'StrongPassword123!',
+        country: 'Senegal',
+        age: 36,
+        gender: 'male',
+        occupation: 'Solar Technician',
+        agreesAfricaMustBeDefended: true,
+      },
+    });
+    assert.equal(reg.status, 201);
+    await Promise.all(backgroundTasks);
+    backgroundTasks.length = 0;
+
+    const codeMatch = resendCalls[0].subject.match(/Code:\s*(\d{6})/);
+    assert.ok(codeMatch);
+
+    const ver = await callApi(env, '/api/auth/verify-email', {
+      method: 'POST',
+      body: { email: 'ibrahima@example.com', code: codeMatch[1] },
+    });
+    assert.equal(ver.status, 200);
+    const sessionCookie = ver.setCookie.split(';')[0];
+
+    const callsBeforeSubmit = resendCalls.length;
+
+    // 1. Blocked political submission must NOT trigger an admin email
+    const blocked = await callApi(env, '/api/submissions', {
+      method: 'POST',
+      cookie: sessionCookie,
+      ctx,
+      body: {
+        category: 'do',
+        title: 'Campaign for a new political party in the election',
+        region: 'Senegal',
+        sector: 'Other Practical Prosperity Initiative',
+        description: 'We should organize a political campaign and lobby parliament to change the president.',
+        directImpact: 'Electing new politicians will help.',
+        nonPoliticalConfirmed: true,
+      },
+    });
+    assert.equal(blocked.status, 422);
+    assert.equal(backgroundTasks.length, 0);
+    assert.equal(resendCalls.length, callsBeforeSubmit);
+
+    // 2. Valid practical suggestion triggers email to buybackafrica@proton.me with full details
+    const sub = await callApi(env, '/api/submissions', {
+      method: 'POST',
+      cookie: sessionCookie,
+      ctx,
+      body: {
+        category: 'build',
+        title: 'Community <Solar> Cold Storage & Ice Hubs',
+        region: 'Senegal',
+        sector: 'Agriculture & Local Refining',
+        description: 'Line 1: Build modular solar cold rooms near fishing villages.\nLine 2: Train local technicians <24/7> to maintain them.',
+        directImpact: 'Cuts fish & produce spoilage by 50% and increases direct fisherfolk household income.',
+        nonPoliticalConfirmed: true,
+      },
+    });
+    assert.equal(sub.status, 201);
+    assert.equal(backgroundTasks.length, 1);
+    await Promise.all(backgroundTasks);
+    backgroundTasks.length = 0;
+
+    assert.equal(resendCalls.length, callsBeforeSubmit + 1);
+    const notifyMsg = resendCalls[resendCalls.length - 1];
+    assert.deepEqual(notifyMsg.to, ['buybackafrica@proton.me']);
+    assert.equal(notifyMsg.reply_to, 'ibrahima@example.com');
+    assert.ok(notifyMsg.subject.includes(sub.data.submission.referenceCode));
+    assert.ok(notifyMsg.subject.includes('Community <Solar> Cold Storage & Ice Hubs'));
+    assert.ok(notifyMsg.text.includes('Should Be Built'));
+    assert.ok(notifyMsg.text.includes('Senegal'));
+    assert.ok(notifyMsg.text.includes('Agriculture & Local Refining'));
+    assert.ok(notifyMsg.text.includes('Ibrahima Fall'));
+    assert.ok(notifyMsg.text.includes('Solar Technician'));
+    assert.ok(notifyMsg.text.includes(reg.data.memberId));
+    assert.ok(notifyMsg.html.includes('Community &lt;Solar&gt; Cold Storage &amp; Ice Hubs'));
+    assert.ok(notifyMsg.html.includes('<br />Line 2: Train local technicians &lt;24/7&gt;'));
+    assert.ok(!notifyMsg.html.includes('<Solar>'));
+    assert.ok(notifyMsg.html.includes('https://buybackafrica.buildandprotect.workers.dev/admin'));
+
+    // 3. Email failure must NOT block suggestion submission
+    failAdminEmail = true;
+    const resilientSub = await callApi(env, '/api/submissions', {
+      method: 'POST',
+      cookie: sessionCookie,
+      ctx,
+      body: {
+        category: 'improve',
+        title: 'Local grain mill cooperative spare parts workshop',
+        region: 'Mali',
+        sector: 'Manufacturing & Local Industry',
+        description: 'Equip rural machine shops to fabricate replacement belts, bearings, and screens for local grain mills.',
+        directImpact: 'Eliminates weeks of downtime for village mills and keeps repair money in local hands.',
+        nonPoliticalConfirmed: true,
+      },
+    });
+    assert.equal(resilientSub.status, 201);
+    assert.equal(resilientSub.data.ok, true);
+    await Promise.all(backgroundTasks);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 
