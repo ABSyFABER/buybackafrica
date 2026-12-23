@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import worker, { calculateAgeFromBirthday, parseBirthday } from '../src/index.js';
+import worker, { calculateAgeFromBirthday, normalizeBirthdayToIso, parseBirthday } from '../src/index.js';
 import { checkNonPoliticalPolicy } from '../src/lib/policy.js';
 
 function birthdayForAge(targetAge, now = new Date()) {
@@ -1261,14 +1261,37 @@ test('Member profile enforces birthday-derived age (cannot enter manual age) and
   assert.equal(me.data.account.newsletterAbsyFaber, true);
 });
 
-test('index.html prevents manual age entry and provides birthday + read-only age + both newsletter opt-ins', () => {
+test('index.html prevents manual age entry and provides localized birthday + read-only age + both newsletter opt-ins', () => {
   const html = fs.readFileSync(path.resolve(process.cwd(), 'index.html'), 'utf8');
   assert.ok(!/name="age"/i.test(html), 'Expected no editable name="age" input in index.html');
-  assert.ok(html.includes('id="profile-birthday"'), 'Expected #profile-birthday date input');
+  assert.ok(html.includes('id="profile-birthday"'), 'Expected #profile-birthday input');
+  assert.ok(html.includes('data-i18n-placeholder="auth.birthdayPh"'), 'Expected localized birthday placeholder');
+  assert.ok(html.includes('id="profile-birthday-picker-btn"'), 'Expected calendar picker trigger button');
   assert.ok(html.includes('id="profile-age-display"'), 'Expected read-only #profile-age-display output');
   assert.ok(html.includes('id="profile-newsletter-bba"'), 'Expected #buybackafrica newsletter checkbox in profile');
   assert.ok(html.includes('id="profile-newsletter-absy"'), 'Expected A-B-Sy FABER Consulting newsletter checkbox in profile');
   assert.ok(html.includes('A-B-Sy FABER Consulting newsletter'), 'Expected exact A-B-Sy FABER Consulting newsletter label');
+});
+
+test('Localized birthday formats (en MM/DD/YYYY, de DD.MM.YYYY, fr/sw/it DD/MM/YYYY) normalize accurately', () => {
+  const ref = new Date(Date.UTC(2026, 11, 23)); // 2026-12-23
+  assert.equal(normalizeBirthdayToIso('07/31/1980', 'en'), '1980-07-31');
+  assert.equal(normalizeBirthdayToIso('31/07/1980', 'en'), null); // month 31 invalid in en MM/DD/YYYY
+  assert.equal(normalizeBirthdayToIso('31.07.1980', 'de'), '1980-07-31');
+  assert.equal(normalizeBirthdayToIso('31/07/1980', 'fr'), '1980-07-31');
+  assert.equal(normalizeBirthdayToIso('31/07/1980', 'sw'), '1980-07-31');
+  assert.equal(normalizeBirthdayToIso('31/07/1980', 'it'), '1980-07-31');
+  assert.equal(normalizeBirthdayToIso('1980-07-31', 'en'), '1980-07-31');
+
+  const deParsed = parseBirthday('31.07.1980', ref, 'de');
+  assert.equal(deParsed.valid, true);
+  assert.equal(deParsed.birthday, '1980-07-31');
+  assert.equal(deParsed.age, 46);
+
+  const enParsed = parseBirthday('07/31/1980', ref, 'en');
+  assert.equal(enParsed.valid, true);
+  assert.equal(enParsed.birthday, '1980-07-31');
+  assert.equal(enParsed.age, 46);
 });
 
 test('Legacy database without migration 0005 auto-adds birthday and newsletter columns and preserves legacy member age', async () => {

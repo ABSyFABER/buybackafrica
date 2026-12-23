@@ -1957,8 +1957,55 @@ ol {
   min-height: 1.1em;
 }
 
+.date-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+}
+
 .form-input--date {
   min-height: 3.15rem;
+  padding-right: 3rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.date-picker-btn {
+  position: absolute;
+  right: 0.35rem;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 2.35rem;
+  height: 2.35rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: 0;
+  color: #333333;
+  cursor: pointer;
+  transition: color var(--duration-fast) ease, background-color var(--duration-fast) ease;
+}
+
+.date-picker-btn:hover,
+.date-picker-btn:focus-visible {
+  color: #0a0a0a;
+  background-color: rgba(10, 10, 10, 0.08);
+  outline: none;
+}
+
+.date-picker-native {
+  position: absolute;
+  right: 0.35rem;
+  top: 50%;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+  border: 0;
+  padding: 0;
+  margin: 0;
 }
 
 .form-output--age {

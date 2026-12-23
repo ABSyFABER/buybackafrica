@@ -319,6 +319,8 @@
     const passwordInput = document.getElementById('signup-password');
     const countrySelect = document.getElementById('signup-country');
     const birthdayInput = document.getElementById('signup-birthday');
+    const birthdayPickerBtn = document.getElementById('signup-birthday-picker-btn');
+    const birthdayNativePicker = document.getElementById('signup-birthday-picker');
     const signupAgeDisplay = document.getElementById('signup-age-display');
     const genderSelect = document.getElementById('signup-gender');
     const occupationInput = document.getElementById('signup-occupation');
@@ -373,6 +375,8 @@
     const profileFeedbackAlert = document.getElementById('profile-feedback-alert');
     const profileCountrySelect = document.getElementById('profile-country');
     const profileBirthdayInput = document.getElementById('profile-birthday');
+    const profileBirthdayPickerBtn = document.getElementById('profile-birthday-picker-btn');
+    const profileBirthdayNativePicker = document.getElementById('profile-birthday-picker');
     const profileAgeDisplay = document.getElementById('profile-age-display');
     const profileGenderSelect = document.getElementById('profile-gender');
     const profileOccupationInput = document.getElementById('profile-occupation');
@@ -385,23 +389,92 @@
     const errorProfileOccupation = document.getElementById('error-profile-occupation');
     const portalLogoutBtn = document.getElementById('portal-logout-btn');
 
-    // Birthday -> automatic age calculation helpers (age is never directly editable)
-    const BIRTHDAY_REGEX = /^(\d{4})-(\d{2})-(\d{2})$/;
+    // Birthday -> locale-formatted input & automatic age calculation (age is never directly editable)
+    const BIRTHDAY_ISO_REGEX = /^(\d{4})-(\d{2})-(\d{2})$/;
+    const BIRTHDAY_FORMATS = {
+      en: { order: ['M', 'D', 'Y'], sep: '/', placeholder: 'MM/DD/YYYY' },
+      fr: { order: ['D', 'M', 'Y'], sep: '/', placeholder: 'JJ/MM/AAAA' },
+      sw: { order: ['D', 'M', 'Y'], sep: '/', placeholder: 'DD/MM/YYYY' },
+      de: { order: ['D', 'M', 'Y'], sep: '.', placeholder: 'TT.MM.JJJJ' },
+      it: { order: ['D', 'M', 'Y'], sep: '/', placeholder: 'GG/MM/AAAA' },
+    };
 
-    function calculateAgeFromBirthday(value) {
-      const match = BIRTHDAY_REGEX.exec(String(value || '').trim());
+    function getActiveLang() {
+      if (i18n && typeof i18n.getLang === 'function') {
+        return i18n.getLang();
+      }
+      return (document.documentElement.lang || 'en').slice(0, 2).toLowerCase() || 'en';
+    }
+
+    function getBirthdayFormat(lang) {
+      return BIRTHDAY_FORMATS[lang || getActiveLang()] || BIRTHDAY_FORMATS.en;
+    }
+
+    function isValidCalendarDate(year, month, day) {
+      if (!Number.isInteger(year) || !Number.isInteger(month) || !Number.isInteger(day)) return false;
+      if (year < 1850 || year > 2200 || month < 1 || month > 12 || day < 1 || day > 31) return false;
+      const dt = new Date(Date.UTC(year, month - 1, day));
+      return (
+        dt.getUTCFullYear() === year &&
+        dt.getUTCMonth() === month - 1 &&
+        dt.getUTCDate() === day
+      );
+    }
+
+    function formatIsoToLocaleDate(isoValue, lang) {
+      const match = BIRTHDAY_ISO_REGEX.exec(String(isoValue || '').trim());
+      if (!match) return '';
+      const year = Number(match[1]);
+      const month = Number(match[2]);
+      const day = Number(match[3]);
+      if (!isValidCalendarDate(year, month, day)) return '';
+      const fmt = getBirthdayFormat(lang);
+      const parts = {
+        Y: String(year).padStart(4, '0'),
+        M: String(month).padStart(2, '0'),
+        D: String(day).padStart(2, '0'),
+      };
+      return fmt.order.map((token) => parts[token]).join(fmt.sep);
+    }
+
+    function parseLocaleDateToIso(displayValue, lang) {
+      const raw = String(displayValue || '').trim();
+      if (!raw) return null;
+
+      // Also accept pasted canonical ISO YYYY-MM-DD
+      const isoMatch = BIRTHDAY_ISO_REGEX.exec(raw);
+      if (isoMatch) {
+        const y = Number(isoMatch[1]);
+        const m = Number(isoMatch[2]);
+        const d = Number(isoMatch[3]);
+        return isValidCalendarDate(y, m, d)
+          ? `${String(y).padStart(4, '0')}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`
+          : null;
+      }
+
+      const chunks = raw.split(/[./\-\s]+/).filter(Boolean);
+      if (chunks.length !== 3) return null;
+      if (!/^\d{1,2}$/.test(chunks[0]) || !/^\d{1,2}$/.test(chunks[1]) || !/^\d{4}$/.test(chunks[2])) {
+        return null;
+      }
+
+      const fmt = getBirthdayFormat(lang);
+      const map = {};
+      fmt.order.forEach((token, idx) => {
+        map[token] = Number(chunks[idx]);
+      });
+
+      if (!isValidCalendarDate(map.Y, map.M, map.D)) return null;
+      return `${String(map.Y).padStart(4, '0')}-${String(map.M).padStart(2, '0')}-${String(map.D).padStart(2, '0')}`;
+    }
+
+    function calculateAgeFromBirthday(isoValue) {
+      const match = BIRTHDAY_ISO_REGEX.exec(String(isoValue || '').trim());
       if (!match) return null;
       const year = Number(match[1]);
       const month = Number(match[2]);
       const day = Number(match[3]);
-      const dt = new Date(Date.UTC(year, month - 1, day));
-      if (
-        dt.getUTCFullYear() !== year ||
-        dt.getUTCMonth() !== month - 1 ||
-        dt.getUTCDate() !== day
-      ) {
-        return null;
-      }
+      if (!isValidCalendarDate(year, month, day)) return null;
       const now = new Date();
       let age = now.getFullYear() - year;
       const refMonth = now.getMonth() + 1;
@@ -412,18 +485,18 @@
       return age;
     }
 
-    function isValidBirthday(value) {
-      const age = calculateAgeFromBirthday(value);
+    function isValidBirthday(isoValue) {
+      const age = calculateAgeFromBirthday(isoValue);
       return age !== null && Number.isInteger(age) && age >= 13 && age <= 120;
     }
 
-    function renderCalculatedAge(outputEl, birthdayValue, fallbackAge = null) {
+    function renderCalculatedAge(outputEl, isoValue, fallbackAge = null) {
       if (!outputEl) return;
-      const computed = calculateAgeFromBirthday(birthdayValue);
+      const computed = calculateAgeFromBirthday(isoValue);
       const validComputed = computed !== null && Number.isInteger(computed) && computed >= 13 && computed <= 120;
       const displayAge = validComputed
         ? computed
-        : !birthdayValue && fallbackAge !== null && fallbackAge !== undefined && Number.isFinite(Number(fallbackAge))
+        : !isoValue && fallbackAge !== null && fallbackAge !== undefined && Number.isFinite(Number(fallbackAge))
         ? Number(fallbackAge)
         : null;
 
@@ -446,8 +519,123 @@
       inputEl.min = `${minDate.getFullYear()}-${pad(minDate.getMonth() + 1)}-${pad(minDate.getDate())}`;
     }
 
-    applyBirthdayDateBounds(birthdayInput);
-    applyBirthdayDateBounds(profileBirthdayInput);
+    function autoInsertDateSeparators(value, lang) {
+      const fmt = getBirthdayFormat(lang);
+      const sep = fmt.sep;
+      // Only auto-insert separators for continuous digit runs so manual single-digit typing (e.g. "7/") isn't disrupted
+      if (/^\d{3,8}$/.test(value)) {
+        const d = value.slice(0, 8);
+        if (d.length <= 4) return `${d.slice(0, 2)}${sep}${d.slice(2)}`;
+        return `${d.slice(0, 2)}${sep}${d.slice(2, 4)}${sep}${d.slice(4)}`;
+      }
+      if (/^\d{2}[./-]\d{3,6}$/.test(value)) {
+        const digits = value.replace(/\D/g, '').slice(0, 8);
+        return `${digits.slice(0, 2)}${sep}${digits.slice(2, 4)}${sep}${digits.slice(4)}`;
+      }
+      return value;
+    }
+
+    function createLocalizedBirthdayController({ textInput, pickerBtn, nativePicker, ageOutput, errorEl, getFallbackAge }) {
+      applyBirthdayDateBounds(nativePicker);
+
+      function syncPlaceholder() {
+        if (!textInput) return;
+        const fmt = getBirthdayFormat();
+        textInput.placeholder = t('auth.birthdayPh', null, fmt.placeholder);
+      }
+
+      function setIsoValue(isoValue, fallbackAge = null) {
+        const cleanIso = BIRTHDAY_ISO_REGEX.test(String(isoValue || '').trim()) ? String(isoValue).trim() : '';
+        if (textInput) {
+          textInput.dataset.isoValue = cleanIso;
+          textInput.value = cleanIso ? formatIsoToLocaleDate(cleanIso) : '';
+          syncPlaceholder();
+        }
+        if (nativePicker) {
+          nativePicker.value = cleanIso;
+        }
+        renderCalculatedAge(ageOutput, cleanIso, fallbackAge);
+      }
+
+      function getIsoValue() {
+        if (!textInput) return '';
+        const parsed = parseLocaleDateToIso(textInput.value);
+        return parsed || '';
+      }
+
+      function relocalize() {
+        syncPlaceholder();
+        const fallback = typeof getFallbackAge === 'function' ? getFallbackAge() : null;
+        if (!textInput) return;
+        const knownIso = textInput.dataset.isoValue || '';
+        if (knownIso) {
+          textInput.value = formatIsoToLocaleDate(knownIso);
+          renderCalculatedAge(ageOutput, knownIso, fallback);
+        } else {
+          const parsed = parseLocaleDateToIso(textInput.value);
+          renderCalculatedAge(ageOutput, parsed || '', !textInput.value.trim() ? fallback : null);
+        }
+      }
+
+      if (textInput) {
+        syncPlaceholder();
+        textInput.addEventListener('input', (event) => {
+          setFieldError(textInput, errorEl, '');
+          const isDeleting = event && typeof event.inputType === 'string' && event.inputType.startsWith('delete');
+          if (!isDeleting) {
+            const formatted = autoInsertDateSeparators(textInput.value, getActiveLang());
+            if (formatted !== textInput.value) {
+              textInput.value = formatted;
+            }
+          }
+          const iso = parseLocaleDateToIso(textInput.value);
+          textInput.dataset.isoValue = iso || '';
+          if (nativePicker) nativePicker.value = iso || '';
+          const fallback = typeof getFallbackAge === 'function' ? getFallbackAge() : null;
+          renderCalculatedAge(ageOutput, iso || '', !textInput.value.trim() ? fallback : null);
+        });
+
+        textInput.addEventListener('blur', () => {
+          const iso = parseLocaleDateToIso(textInput.value);
+          if (iso) {
+            textInput.dataset.isoValue = iso;
+            textInput.value = formatIsoToLocaleDate(iso);
+            if (nativePicker) nativePicker.value = iso;
+            renderCalculatedAge(ageOutput, iso);
+          }
+        });
+      }
+
+      if (pickerBtn && nativePicker) {
+        pickerBtn.addEventListener('click', () => {
+          const currentIso = getIsoValue() || (textInput ? textInput.dataset.isoValue || '' : '');
+          if (currentIso) nativePicker.value = currentIso;
+          try {
+            if (typeof nativePicker.showPicker === 'function') {
+              nativePicker.showPicker();
+              return;
+            }
+          } catch (_) {
+            // Fall through to click/focus fallback
+          }
+          nativePicker.focus();
+          nativePicker.click();
+        });
+
+        nativePicker.addEventListener('change', () => {
+          const iso = String(nativePicker.value || '').trim();
+          setFieldError(textInput, errorEl, '');
+          setIsoValue(iso);
+          if (textInput) textInput.focus();
+        });
+      }
+
+      return {
+        setIsoValue,
+        getIsoValue,
+        relocalize,
+      };
+    }
 
     // Mirror worldwide country list into profile editor select without duplicating HTML options
     if (profileCountrySelect && countrySelect && profileCountrySelect.options.length === 0) {
@@ -495,6 +683,23 @@
       if (errEl) errEl.textContent = message || '';
       if (input) input.setAttribute('aria-invalid', message ? 'true' : 'false');
     }
+
+    const signupBirthdayField = createLocalizedBirthdayController({
+      textInput: birthdayInput,
+      pickerBtn: birthdayPickerBtn,
+      nativePicker: birthdayNativePicker,
+      ageOutput: signupAgeDisplay,
+      errorEl: errorBirthday,
+    });
+
+    const profileBirthdayField = createLocalizedBirthdayController({
+      textInput: profileBirthdayInput,
+      pickerBtn: profileBirthdayPickerBtn,
+      nativePicker: profileBirthdayNativePicker,
+      ageOutput: profileAgeDisplay,
+      errorEl: errorProfileBirthday,
+      getFallbackAge: () => state.account?.age ?? null,
+    });
 
     function showAlert(el, message, type = 'info') {
       if (!el) return;
@@ -785,8 +990,7 @@
       }
 
       if (profileCountrySelect && account.country) profileCountrySelect.value = account.country;
-      if (profileBirthdayInput) profileBirthdayInput.value = account.birthday || '';
-      renderCalculatedAge(profileAgeDisplay, account.birthday || '', account.age);
+      profileBirthdayField.setIsoValue(account.birthday || '', account.age);
       if (profileGenderSelect) profileGenderSelect.value = account.gender || '';
       if (profileOccupationInput) profileOccupationInput.value = account.occupation || '';
       if (profileNewsletterBba) profileNewsletterBba.checked = Boolean(account.newsletterBuybackAfrica);
@@ -944,35 +1148,15 @@
       });
     }
 
-    // Clear individual field errors on input & compute age live from birthday
+    // Clear individual field errors on input
     if (nameInput) nameInput.addEventListener('input', () => setFieldError(nameInput, errorName, ''));
     if (emailInput) emailInput.addEventListener('input', () => setFieldError(emailInput, errorEmail, ''));
     if (passwordInput) passwordInput.addEventListener('input', () => setFieldError(passwordInput, errorPassword, ''));
     if (countrySelect) countrySelect.addEventListener('change', () => setFieldError(countrySelect, errorCountry, ''));
-    if (birthdayInput) {
-      const handleSignupBirthdayChange = () => {
-        setFieldError(birthdayInput, errorBirthday, '');
-        renderCalculatedAge(signupAgeDisplay, birthdayInput.value);
-      };
-      birthdayInput.addEventListener('input', handleSignupBirthdayChange);
-      birthdayInput.addEventListener('change', handleSignupBirthdayChange);
-    }
     if (genderSelect) genderSelect.addEventListener('change', () => setFieldError(genderSelect, errorGender, ''));
     if (occupationInput) occupationInput.addEventListener('input', () => setFieldError(occupationInput, errorOccupation, ''));
     if (pledgeCheckbox) pledgeCheckbox.addEventListener('change', () => setFieldError(pledgeCheckbox, errorPledge, ''));
     if (profileCountrySelect) profileCountrySelect.addEventListener('change', () => setFieldError(profileCountrySelect, errorProfileCountry, ''));
-    if (profileBirthdayInput) {
-      const handleProfileBirthdayChange = () => {
-        setFieldError(profileBirthdayInput, errorProfileBirthday, '');
-        renderCalculatedAge(
-          profileAgeDisplay,
-          profileBirthdayInput.value,
-          !profileBirthdayInput.value ? state.account?.age : null
-        );
-      };
-      profileBirthdayInput.addEventListener('input', handleProfileBirthdayChange);
-      profileBirthdayInput.addEventListener('change', handleProfileBirthdayChange);
-    }
     if (profileGenderSelect) profileGenderSelect.addEventListener('change', () => setFieldError(profileGenderSelect, errorProfileGender, ''));
     if (profileOccupationInput) profileOccupationInput.addEventListener('input', () => setFieldError(profileOccupationInput, errorProfileOccupation, ''));
     if (loginEmailInput) loginEmailInput.addEventListener('input', () => setFieldError(loginEmailInput, errorLoginEmail, ''));
@@ -1010,7 +1194,7 @@
         showAlert(profileFeedbackAlert, '');
 
         const country = profileCountrySelect.value;
-        const birthday = profileBirthdayInput ? profileBirthdayInput.value.trim() : '';
+        const birthday = profileBirthdayField.getIsoValue();
         const gender = profileGenderSelect.value;
         const occupation = profileOccupationInput.value.trim();
         const newsletterBuybackAfrica = Boolean(profileNewsletterBba && profileNewsletterBba.checked);
@@ -1025,7 +1209,7 @@
           setFieldError(
             profileBirthdayInput,
             errorProfileBirthday,
-            t('msg.errBirthday', null, 'Please enter a valid birthday (age must be 13–120).')
+            t('msg.errBirthday', null, 'Please enter a valid birthday in MM/DD/YYYY format (age must be 13–120).')
           );
           valid = false;
         }
@@ -1087,7 +1271,7 @@
         const email = emailInput.value.trim().toLowerCase();
         const password = passwordInput.value;
         const country = countrySelect.value;
-        const birthday = birthdayInput ? birthdayInput.value.trim() : '';
+        const birthday = signupBirthdayField.getIsoValue();
         const gender = genderSelect ? genderSelect.value : '';
         const occupation = occupationInput ? occupationInput.value.trim() : '';
         const newsletterBuybackAfrica = Boolean(signupNewsletterBba && signupNewsletterBba.checked);
@@ -1115,7 +1299,7 @@
           setFieldError(
             birthdayInput,
             errorBirthday,
-            t('msg.errBirthday', null, 'Please enter a valid birthday (age must be 13–120).')
+            t('msg.errBirthday', null, 'Please enter a valid birthday in MM/DD/YYYY format (age must be 13–120).')
           );
           valid = false;
         }
@@ -1160,7 +1344,7 @@
 
           if (result && result.ok) {
             joinForm.reset();
-            renderCalculatedAge(signupAgeDisplay, '');
+            signupBirthdayField.setIsoValue('');
             if (verifyEmailInput) verifyEmailInput.value = result.email;
             if (verifyCodeInput) verifyCodeInput.value = '';
             if (verifyIntroDesc) {
@@ -1535,10 +1719,18 @@
         updateNavCtas(state.account);
         syncPasswordToggleLabels();
         updateCountersAndPolicy();
-        renderCalculatedAge(signupAgeDisplay, birthdayInput ? birthdayInput.value : '');
+        signupBirthdayField.relocalize();
         if (state.account) {
+          const unsavedIso = profileBirthdayInput ? profileBirthdayInput.dataset.isoValue || '' : '';
           syncMemberIdentity(state.account);
+          if (unsavedIso && unsavedIso !== (state.account.birthday || '')) {
+            profileBirthdayField.setIsoValue(unsavedIso, state.account.age);
+          } else {
+            profileBirthdayField.relocalize();
+          }
           renderSubmissions();
+        } else {
+          profileBirthdayField.relocalize();
         }
       });
     }

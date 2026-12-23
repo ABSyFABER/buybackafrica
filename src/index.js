@@ -69,16 +69,67 @@ export function calculateAgeFromBirthday(birthday, referenceDate = new Date()) {
   return age;
 }
 
-export function parseBirthday(value, referenceDate = new Date()) {
+export function normalizeBirthdayToIso(value, lang = 'en') {
+  const raw = String(value || '').trim();
+  if (!raw) return null;
+
+  const isoMatch = BIRTHDAY_REGEX.exec(raw);
+  if (isoMatch) {
+    const year = Number(isoMatch[1]);
+    const month = Number(isoMatch[2]);
+    const day = Number(isoMatch[3]);
+    const dt = new Date(Date.UTC(year, month - 1, day));
+    if (dt.getUTCFullYear() === year && dt.getUTCMonth() === month - 1 && dt.getUTCDate() === day) {
+      return `${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+    }
+    return null;
+  }
+
+  // Dot-separated dates are unambiguously DD.MM.YYYY (e.g., German)
+  const dotMatch = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(raw);
+  if (dotMatch) {
+    const day = Number(dotMatch[1]);
+    const month = Number(dotMatch[2]);
+    const year = Number(dotMatch[3]);
+    const dt = new Date(Date.UTC(year, month - 1, day));
+    if (dt.getUTCFullYear() === year && dt.getUTCMonth() === month - 1 && dt.getUTCDate() === day) {
+      return `${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+    }
+    return null;
+  }
+
+  // Slash-separated dates follow the active language (en = MM/DD/YYYY; fr/sw/it/de = DD/MM/YYYY)
+  const slashMatch = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(raw);
+  if (slashMatch) {
+    const first = Number(slashMatch[1]);
+    const second = Number(slashMatch[2]);
+    const year = Number(slashMatch[3]);
+    const isMonthFirst = normalizeLanguage(lang) === 'en';
+    const month = isMonthFirst ? first : second;
+    const day = isMonthFirst ? second : first;
+    const dt = new Date(Date.UTC(year, month - 1, day));
+    if (dt.getUTCFullYear() === year && dt.getUTCMonth() === month - 1 && dt.getUTCDate() === day) {
+      return `${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+    }
+    return null;
+  }
+
+  return null;
+}
+
+export function parseBirthday(value, referenceDate = new Date(), lang = 'en') {
   if (value === undefined || value === null || String(value).trim() === '') {
     return { birthday: null, age: null, valid: false };
   }
-  const raw = String(value).trim();
-  const age = calculateAgeFromBirthday(raw, referenceDate);
-  if (age === null || !Number.isInteger(age) || age < 13 || age > 120) {
-    return { birthday: raw, age: Number.NaN, valid: false };
+  const iso = normalizeBirthdayToIso(value, lang);
+  if (!iso) {
+    return { birthday: String(value).trim(), age: Number.NaN, valid: false };
   }
-  return { birthday: raw, age, valid: true };
+  const age = calculateAgeFromBirthday(iso, referenceDate);
+  if (age === null || !Number.isInteger(age) || age < 13 || age > 120) {
+    return { birthday: iso, age: Number.NaN, valid: false };
+  }
+  return { birthday: iso, age, valid: true };
 }
 
 function resolveAccountAge(row, referenceDate = new Date()) {
@@ -369,13 +420,13 @@ async function handleRegister(request, env, ctx) {
   const email = String(body.email || '').trim().toLowerCase();
   const password = String(body.password || '');
   const country = String(body.country || '').trim();
-  const parsedBirthday = parseBirthday(body.birthday);
+  const preferredLanguage = detectRequestLanguage(request, body.language);
+  const parsedBirthday = parseBirthday(body.birthday, new Date(), preferredLanguage);
   const gender = normalizeGender(body.gender);
   const occupation = String(body.occupation || '').trim();
   const newsletterBuybackAfrica = body.newsletterBuybackAfrica === true;
   const newsletterAbsyFaber = body.newsletterAbsyFaber === true;
   const agreesAfricaMustBeDefended = body.agreesAfricaMustBeDefended === true;
-  const preferredLanguage = detectRequestLanguage(request, body.language);
 
   if (fullName.length < 2 || fullName.length > 120) {
     return jsonResponse({ ok: false, field: 'fullName', error: 'Please enter your full name (2–120 characters).' }, 400);
@@ -1190,7 +1241,8 @@ async function handleUpdateProfile(request, env) {
 
   const body = parsed.data;
   const country = String(body.country ?? account.country ?? '').trim();
-  const parsedBirthday = parseBirthday(body.birthday);
+  const requestLang = detectRequestLanguage(request, body.language);
+  const parsedBirthday = parseBirthday(body.birthday, new Date(), requestLang);
   const gender = normalizeGender(body.gender);
   const occupation = String(body.occupation || '').trim();
   const newsletterBuybackAfrica =

@@ -194,7 +194,7 @@
 
   <!-- Modular Design System & Layout Stylesheets -->
   <link rel="stylesheet" href="/css/tokens.css" />
-  <link rel="stylesheet" href="/css/styles.css" />
+  <link rel="stylesheet" href="/css/styles.css?v=20261223b" />
 </head>
 <body id="top">
   <a class="skip-link" href="#main-content" data-i18n="meta.skipLink">Skip to main content</a>
@@ -1338,14 +1338,41 @@
                 <div class="form-row-two">
                   <div class="form-field">
                     <label class="form-label" for="signup-birthday" data-i18n="auth.birthday">Birthday</label>
-                    <input
-                      class="form-input form-input--date"
-                      type="date"
-                      id="signup-birthday"
-                      name="birthday"
-                      autocomplete="bday"
-                      required
-                    />
+                    <div class="date-input-wrap">
+                      <input
+                        class="form-input form-input--date"
+                        type="text"
+                        id="signup-birthday"
+                        name="birthday"
+                        inputmode="numeric"
+                        maxlength="10"
+                        autocomplete="bday"
+                        placeholder="MM/DD/YYYY"
+                        data-i18n-placeholder="auth.birthdayPh"
+                        required
+                      />
+                      <button
+                        type="button"
+                        class="date-picker-btn"
+                        id="signup-birthday-picker-btn"
+                        aria-label="Open calendar date picker"
+                        data-i18n-aria="auth.birthdayPickerAria"
+                      >
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <rect x="3" y="4" width="18" height="18" rx="1" />
+                          <line x1="16" y1="2" x2="16" y2="6" />
+                          <line x1="8" y1="2" x2="8" y2="6" />
+                          <line x1="3" y1="10" x2="21" y2="10" />
+                        </svg>
+                      </button>
+                      <input
+                        type="date"
+                        class="date-picker-native"
+                        id="signup-birthday-picker"
+                        tabindex="-1"
+                        aria-hidden="true"
+                      />
+                    </div>
                     <span class="form-error" id="error-birthday" role="alert"></span>
                   </div>
 
@@ -1643,14 +1670,41 @@
               <div class="form-row-two">
                 <div class="form-field">
                   <label class="form-label" for="profile-birthday" data-i18n="auth.birthday">Birthday</label>
-                  <input
-                    class="form-input form-input--date"
-                    type="date"
-                    id="profile-birthday"
-                    name="birthday"
-                    autocomplete="bday"
-                    required
-                  />
+                  <div class="date-input-wrap">
+                    <input
+                      class="form-input form-input--date"
+                      type="text"
+                      id="profile-birthday"
+                      name="birthday"
+                      inputmode="numeric"
+                      maxlength="10"
+                      autocomplete="bday"
+                      placeholder="MM/DD/YYYY"
+                      data-i18n-placeholder="auth.birthdayPh"
+                      required
+                    />
+                    <button
+                      type="button"
+                      class="date-picker-btn"
+                      id="profile-birthday-picker-btn"
+                      aria-label="Open calendar date picker"
+                      data-i18n-aria="auth.birthdayPickerAria"
+                    >
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect x="3" y="4" width="18" height="18" rx="1" />
+                        <line x1="16" y1="2" x2="16" y2="6" />
+                        <line x1="8" y1="2" x2="8" y2="6" />
+                        <line x1="3" y1="10" x2="21" y2="10" />
+                      </svg>
+                    </button>
+                    <input
+                      type="date"
+                      class="date-picker-native"
+                      id="profile-birthday-picker"
+                      tabindex="-1"
+                      aria-hidden="true"
+                    />
+                  </div>
                   <span class="form-error" id="error-profile-birthday" role="alert"></span>
                 </div>
 
@@ -2067,8 +2121,8 @@
   </div>
 
   <!-- Modular Scripts -->
-  <script src="/js/i18n.js" defer></script>
-  <script src="/js/account.js" defer></script>
-  <script src="/js/main.js" defer></script>
+  <script src="/js/i18n.js?v=20261223b" defer></script>
+  <script src="/js/account.js?v=20261223b" defer></script>
+  <script src="/js/main.js?v=20261223b" defer></script>
 </body>
 </html>
