@@ -9,6 +9,29 @@
   'use strict';
 
   const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const i18n = window.BuyBackAfricaI18n || null;
+
+  function t(key, params, fallback) {
+    if (i18n && typeof i18n.t === 'function') {
+      return i18n.t(key, params, fallback);
+    }
+    if (!params || typeof fallback !== 'string') return fallback !== undefined ? fallback : key;
+    return fallback.replace(/\{(\w+)\}/g, (m, k) => (k in params ? String(params[k]) : m));
+  }
+
+  function translateError(err, fallbackKey, fallbackText) {
+    if (i18n && typeof i18n.translateError === 'function') {
+      return i18n.translateError(err, fallbackKey, fallbackText);
+    }
+    return (err && err.message) || fallbackText || 'Request failed. Please try again.';
+  }
+
+  function formatNumber(n) {
+    if (i18n && typeof i18n.formatNumber === 'function') {
+      return i18n.formatNumber(n);
+    }
+    return Number(n).toLocaleString('en-US');
+  }
 
   /* -----------------------------------------------------------------------
    * 1. Dynamic Footer Copyright Year
@@ -72,7 +95,12 @@
   function setDrawerOpen(open) {
     if (!menuToggle || !mobileDrawer) return;
     menuToggle.setAttribute('aria-expanded', String(open));
-    menuToggle.setAttribute('aria-label', open ? 'Close navigation menu' : 'Open navigation menu');
+    menuToggle.setAttribute(
+      'aria-label',
+      open
+        ? t('meta.menuCloseAria', null, 'Close navigation menu')
+        : t('meta.menuOpenAria', null, 'Open navigation menu')
+    );
     mobileDrawer.classList.toggle('is-open', open);
     mobileDrawer.setAttribute('aria-hidden', String(!open));
     document.body.style.overflow = open ? 'hidden' : '';
@@ -129,7 +157,7 @@
     const suffix = el.getAttribute('data-suffix') || '';
 
     if (prefersReducedMotion || Number.isNaN(target)) {
-      el.textContent = prefix + target.toLocaleString('en-US') + suffix;
+      el.textContent = prefix + formatNumber(target) + suffix;
       return;
     }
 
@@ -141,7 +169,7 @@
       // Cubic ease-out
       const eased = 1 - Math.pow(1 - progress, 3);
       const current = Math.round(eased * target);
-      el.textContent = prefix + current.toLocaleString('en-US') + suffix;
+      el.textContent = prefix + formatNumber(current) + suffix;
       if (progress < 1) {
         requestAnimationFrame(step);
       }
@@ -413,15 +441,15 @@
 
     function updateNavCtas(account) {
       if (account) {
-        if (headerCtaDesktop) headerCtaDesktop.textContent = 'My Account';
-        if (headerCtaMobile) headerCtaMobile.textContent = 'Account';
-        if (mobileBarCta) mobileBarCta.textContent = 'Submit Proposal';
-        if (mobileNavCta) mobileNavCta.textContent = 'My Account & Proposals';
+        if (headerCtaDesktop) headerCtaDesktop.textContent = t('nav.ctaMyAccount', null, 'My Account');
+        if (headerCtaMobile) headerCtaMobile.textContent = t('nav.ctaAccount', null, 'Account');
+        if (mobileBarCta) mobileBarCta.textContent = t('nav.ctaSubmitProposal', null, 'Submit Proposal');
+        if (mobileNavCta) mobileNavCta.textContent = t('nav.ctaMyAccountProposals', null, 'My Account & Proposals');
       } else {
-        if (headerCtaDesktop) headerCtaDesktop.textContent = 'Create Your Account';
-        if (headerCtaMobile) headerCtaMobile.textContent = 'Join';
-        if (mobileBarCta) mobileBarCta.textContent = 'Join the Movement';
-        if (mobileNavCta) mobileNavCta.textContent = 'Join the Movement';
+        if (headerCtaDesktop) headerCtaDesktop.textContent = t('nav.ctaCreate', null, 'Create Your Account');
+        if (headerCtaMobile) headerCtaMobile.textContent = t('nav.ctaJoin', null, 'Join');
+        if (mobileBarCta) mobileBarCta.textContent = t('nav.mobileJoin', null, 'Join the Movement');
+        if (mobileNavCta) mobileNavCta.textContent = t('nav.mobileJoin', null, 'Join the Movement');
       }
     }
 
@@ -463,6 +491,9 @@
     }
 
     function formatDate(isoString) {
+      if (i18n && typeof i18n.formatDate === 'function') {
+        return i18n.formatDate(isoString);
+      }
       try {
         return new Intl.DateTimeFormat('en-US', {
           year: 'numeric',
@@ -479,7 +510,7 @@
       const total = state.submissions.length;
       if (portalProposalCount) portalProposalCount.textContent = String(total);
       if (submissionsCountPill) {
-        submissionsCountPill.textContent = `${total} Total`;
+        submissionsCountPill.textContent = t('portal.totalCount', { count: total }, `${total} Total`);
       }
 
       const filtered =
@@ -497,15 +528,23 @@
         titleEl.className = 'submissions-empty__title';
         titleEl.textContent =
           total === 0
-            ? 'No proposals submitted yet.'
-            : 'No proposals in this category yet.';
+            ? t('portal.emptyTitle', null, 'No proposals submitted yet.')
+            : t('portal.emptyFilterTitle', null, 'No proposals in this category yet.');
 
         const textEl = document.createElement('p');
         textEl.className = 'submissions-empty__text';
         textEl.textContent =
           total === 0
-            ? 'Use the form to submit what you see should be improved, better implemented, built, or done in Africa to bring prosperity directly to the people.'
-            : 'Switch filters or submit a new practical proposal in this category.';
+            ? t(
+                'portal.emptyText',
+                null,
+                'Use the form to submit what you see should be improved, better implemented, built, or done in Africa to bring prosperity directly to the people.'
+              )
+            : t(
+                'portal.emptyFilterText',
+                null,
+                'Switch filters or submit a new practical proposal in this category.'
+              );
 
         emptyEl.appendChild(titleEl);
         emptyEl.appendChild(textEl);
@@ -525,7 +564,9 @@
 
         const tag = document.createElement('span');
         tag.className = 'proposal-tag';
-        tag.textContent = item.categoryLabel || item.category;
+        tag.textContent = i18n
+          ? i18n.formatCategory(item.category, item.categoryLabel)
+          : item.categoryLabel || item.category;
 
         const ref = document.createElement('span');
         ref.className = 'proposal-ref';
@@ -547,13 +588,15 @@
 
         const meta = document.createElement('p');
         meta.className = 'proposal-card__meta';
-        meta.textContent = `${item.region} · ${item.sector}`;
+        const regionLabel = i18n ? i18n.formatRegion(item.region) : item.region;
+        const sectorLabel = i18n ? i18n.formatSector(item.sector) : item.sector;
+        meta.textContent = `${regionLabel} · ${sectorLabel}`;
 
         const descSec = document.createElement('div');
         descSec.className = 'proposal-card__section';
         const descLabel = document.createElement('span');
         descLabel.className = 'proposal-card__label';
-        descLabel.textContent = 'Action Proposed';
+        descLabel.textContent = t('portal.actionProposed', null, 'Action Proposed');
         const descText = document.createElement('p');
         descText.className = 'proposal-card__text';
         descText.textContent = item.description;
@@ -564,7 +607,7 @@
         impactSec.className = 'proposal-card__section';
         const impactLabel = document.createElement('span');
         impactLabel.className = 'proposal-card__label';
-        impactLabel.textContent = 'Direct Prosperity Impact';
+        impactLabel.textContent = t('portal.directImpact', null, 'Direct Prosperity Impact');
         const impactText = document.createElement('p');
         impactText.className = 'proposal-card__text';
         impactText.textContent = item.directImpact;
@@ -576,26 +619,30 @@
 
         const status = document.createElement('span');
         status.className = 'proposal-status';
-        status.textContent = `Status: ${item.status || 'received'}`;
+        const statusValue =
+          !item.status || item.status === 'received'
+            ? t('portal.statusReceived', null, 'received')
+            : item.status;
+        status.textContent = t('portal.statusLabel', { status: statusValue }, `Status: ${statusValue}`);
 
         const delBtn = document.createElement('button');
         delBtn.type = 'button';
         delBtn.className = 'proposal-delete-btn';
-        delBtn.textContent = 'Withdraw';
+        delBtn.textContent = t('portal.withdraw', null, 'Withdraw');
         delBtn.addEventListener('click', async () => {
           if (delBtn.dataset.confirming !== 'true') {
             delBtn.dataset.confirming = 'true';
-            delBtn.textContent = 'Confirm Withdraw?';
+            delBtn.textContent = t('portal.confirmWithdraw', null, 'Confirm Withdraw?');
             setTimeout(() => {
               if (delBtn.isConnected && delBtn.dataset.confirming === 'true') {
                 delBtn.dataset.confirming = 'false';
-                delBtn.textContent = 'Withdraw';
+                delBtn.textContent = t('portal.withdraw', null, 'Withdraw');
               }
             }, 4000);
             return;
           }
           delBtn.disabled = true;
-          delBtn.textContent = 'Removing...';
+          delBtn.textContent = t('portal.removing', null, 'Removing...');
           try {
             await api.deleteSubmission(item.id);
             state.submissions = state.submissions.filter((s) => s.id !== item.id);
@@ -603,8 +650,12 @@
           } catch (err) {
             delBtn.disabled = false;
             delBtn.dataset.confirming = 'false';
-            delBtn.textContent = 'Withdraw';
-            showAlert(proposalFeedbackAlert, err.message || 'Unable to withdraw proposal.', 'error');
+            delBtn.textContent = t('portal.withdraw', null, 'Withdraw');
+            showAlert(
+              proposalFeedbackAlert,
+              translateError(err, 'msg.errGenericWithdraw', 'Unable to withdraw proposal.'),
+              'error'
+            );
           }
         });
 
@@ -628,31 +679,39 @@
         state.submissions = Array.isArray(res.submissions) ? res.submissions : [];
         renderSubmissions();
       } catch (err) {
-        showAlert(proposalFeedbackAlert, err.message || 'Unable to load your proposals.', 'error');
+        showAlert(
+          proposalFeedbackAlert,
+          translateError(err, 'msg.errGenericLoad', 'Unable to load your proposals.'),
+          'error'
+        );
       }
     }
 
     function formatGenderLabel(gender) {
-      if (gender === 'male') return 'Male';
-      if (gender === 'female') return 'Female';
-      if (gender === 'prefer_not_to_say') return 'Prefer not to say';
+      if (gender === 'male') return t('auth.genderMale', null, 'Male');
+      if (gender === 'female') return t('auth.genderFemale', null, 'Female');
+      if (gender === 'prefer_not_to_say') return t('auth.genderPreferNot', null, 'Prefer not to say');
       return '';
     }
 
     function syncMemberIdentity(account) {
-      if (portalMemberName) portalMemberName.textContent = account.fullName || 'Member';
+      if (portalMemberName) portalMemberName.textContent = account.fullName || t('portal.memberFallback', null, 'Member');
       if (portalMemberEmail) portalMemberEmail.textContent = account.email || '';
       if (portalMemberId) portalMemberId.textContent = account.memberId || '';
-      if (portalMemberCountry) portalMemberCountry.textContent = account.country || '';
+      if (portalMemberCountry) {
+        portalMemberCountry.textContent = account.country
+          ? (i18n ? i18n.formatRegion(account.country) : account.country)
+          : t('portal.worldwide', null, 'Worldwide');
+      }
 
       if (portalMemberDemographics) {
         const parts = [];
-        if (account.age) parts.push(`Age ${account.age}`);
+        if (account.age) parts.push(t('portal.agePrefix', { age: account.age }, `Age ${account.age}`));
         const gLabel = formatGenderLabel(account.gender);
         if (gLabel && account.gender !== 'prefer_not_to_say') parts.push(gLabel);
         if (account.occupation) parts.push(account.occupation);
         portalMemberDemographics.textContent =
-          parts.length > 0 ? parts.join(' · ') : 'Add your age, gender & occupation';
+          parts.length > 0 ? parts.join(' · ') : t('portal.addDemographics', null, 'Add your age, gender & occupation');
       }
 
       if (profileCountrySelect && account.country) profileCountrySelect.value = account.country;
@@ -682,7 +741,11 @@
       if (needsDemographics) {
         showAlert(
           profileFeedbackAlert,
-          'Complete your profile below (where you are from, your age, gender, and what you do).',
+          t(
+            'portal.completeProfilePrompt',
+            null,
+            'Complete your profile below (where you are from, your age, gender, and what you do).'
+          ),
           'info'
         );
       } else {
@@ -715,7 +778,25 @@
       authView.hidden = false;
       updateNavCtas(null);
       switchAuthTab('login');
-      showAlert(authGlobalAlert, 'You have been signed out of your #buybackafrica account.', 'info');
+      showAlert(
+        authGlobalAlert,
+        t('msg.signedOut', null, 'You have been signed out of your #buybackafrica account.'),
+        'info'
+      );
+    }
+
+    function syncPasswordToggleLabels() {
+      document.querySelectorAll('[data-toggle-password]').forEach((btn) => {
+        const targetId = btn.getAttribute('data-toggle-password');
+        const input = document.getElementById(targetId);
+        if (!input) return;
+        const showing = input.type === 'text';
+        btn.textContent = showing ? t('auth.hidePw', null, 'Hide') : t('auth.showPw', null, 'Show');
+        btn.setAttribute(
+          'aria-label',
+          showing ? t('auth.hidePwAria', null, 'Hide password') : t('auth.showPwAria', null, 'Show password')
+        );
+      });
     }
 
     // Password show/hide toggles
@@ -726,8 +807,7 @@
         if (!input) return;
         const isPassword = input.type === 'password';
         input.type = isPassword ? 'text' : 'password';
-        btn.textContent = isPassword ? 'Hide' : 'Show';
-        btn.setAttribute('aria-label', isPassword ? 'Hide password' : 'Show password');
+        syncPasswordToggleLabels();
       });
     });
 
@@ -751,10 +831,10 @@
     // Character counters & live non-political screening on proposal form
     function updateCountersAndPolicy() {
       if (proposalDescCount && proposalDescInput) {
-        proposalDescCount.textContent = `${proposalDescInput.value.length.toLocaleString('en-US')} / 2,500`;
+        proposalDescCount.textContent = `${formatNumber(proposalDescInput.value.length)} / ${formatNumber(2500)}`;
       }
       if (proposalImpactCount && proposalImpactInput) {
-        proposalImpactCount.textContent = `${proposalImpactInput.value.length.toLocaleString('en-US')} / 1,500`;
+        proposalImpactCount.textContent = `${formatNumber(proposalImpactInput.value.length)} / ${formatNumber(1500)}`;
       }
       if (proposalPolicyViolation && proposalPolicyViolationText) {
         const check = api.checkNonPoliticalPolicy({
@@ -765,7 +845,15 @@
         });
         if (!check.allowed) {
           proposalPolicyViolation.hidden = false;
-          proposalPolicyViolationText.textContent = `${check.reason} (Detected: ${check.matchedCategories.join(', ')})`;
+          const localizedReason = t('msg.policyReason', null, check.reason);
+          const localizedCats = i18n
+            ? i18n.formatPolicyCategories(check.matchedCategories)
+            : check.matchedCategories.join(', ');
+          proposalPolicyViolationText.textContent = t(
+            'msg.policyDetected',
+            { reason: localizedReason, categories: localizedCats },
+            `${localizedReason} (Detected: ${localizedCats})`
+          );
         } else {
           proposalPolicyViolation.hidden = true;
           proposalPolicyViolationText.textContent = '';
@@ -837,39 +925,42 @@
 
         let valid = true;
         if (!country) {
-          setFieldError(profileCountrySelect, errorProfileCountry, 'Please select your country.');
+          setFieldError(profileCountrySelect, errorProfileCountry, t('msg.errCountry', null, 'Please select your country.'));
           valid = false;
         }
         if (!Number.isInteger(ageNum) || ageNum < 13 || ageNum > 120) {
-          setFieldError(profileAgeInput, errorProfileAge, 'Enter a valid age (13–120).');
+          setFieldError(profileAgeInput, errorProfileAge, t('msg.errAge', null, 'Please enter a valid age (13–120).'));
           valid = false;
         }
         if (!gender) {
-          setFieldError(profileGenderSelect, errorProfileGender, 'Please select an option.');
+          setFieldError(profileGenderSelect, errorProfileGender, t('msg.errGenderShort', null, 'Please select an option.'));
           valid = false;
         }
         if (occupation.length < 2) {
-          setFieldError(profileOccupationInput, errorProfileOccupation, 'Please share what you do.');
+          setFieldError(profileOccupationInput, errorProfileOccupation, t('msg.errOccupationShort', null, 'Please share what you do.'));
           valid = false;
         }
         if (!valid) return;
 
-        const origText = profileSaveBtn.textContent;
         profileSaveBtn.disabled = true;
-        profileSaveBtn.textContent = 'Saving...';
+        profileSaveBtn.textContent = t('portal.savingProfile', null, 'Saving...');
 
         try {
           const res = await api.updateProfile({ country, age: ageNum, gender, occupation });
           if (res && res.ok && res.account) {
             state.account = res.account;
             syncMemberIdentity(res.account);
-            showAlert(profileFeedbackAlert, res.message || 'Profile saved.', 'success');
+            showAlert(profileFeedbackAlert, t('portal.profileSaved', null, 'Profile saved.'), 'success');
           }
         } catch (err) {
-          showAlert(profileFeedbackAlert, err.message || 'Unable to save profile right now.', 'error');
+          showAlert(
+            profileFeedbackAlert,
+            translateError(err, 'msg.errGenericProfile', 'Unable to save profile right now.'),
+            'error'
+          );
         } finally {
           profileSaveBtn.disabled = false;
-          profileSaveBtn.textContent = origText;
+          profileSaveBtn.textContent = t('portal.saveProfile', null, 'Save Profile Details');
         }
       });
     }
@@ -891,46 +982,49 @@
 
         let valid = true;
         if (fullName.length < 2) {
-          setFieldError(nameInput, errorName, 'Please enter your full name.');
+          setFieldError(nameInput, errorName, t('msg.errName', null, 'Please enter your full name.'));
           valid = false;
         }
         if (!EMAIL_REGEX.test(email)) {
-          setFieldError(emailInput, errorEmail, 'Please enter a valid email address.');
+          setFieldError(emailInput, errorEmail, t('msg.errEmail', null, 'Please enter a valid email address.'));
           valid = false;
         }
         if (password.length < 8) {
-          setFieldError(passwordInput, errorPassword, 'Password must be at least 8 characters.');
+          setFieldError(passwordInput, errorPassword, t('msg.errPassword', null, 'Password must be at least 8 characters.'));
           valid = false;
         }
         if (!country) {
-          setFieldError(countrySelect, errorCountry, 'Please select your country.');
+          setFieldError(countrySelect, errorCountry, t('msg.errCountry', null, 'Please select your country.'));
           valid = false;
         }
         if (!Number.isInteger(ageNum) || ageNum < 13 || ageNum > 120) {
-          setFieldError(ageInput, errorAge, 'Please enter a valid age (13–120).');
+          setFieldError(ageInput, errorAge, t('msg.errAge', null, 'Please enter a valid age (13–120).'));
           valid = false;
         }
         if (!gender) {
-          setFieldError(genderSelect, errorGender, 'Please select male, female, or prefer not to say.');
+          setFieldError(genderSelect, errorGender, t('msg.errGender', null, 'Please select male, female, or prefer not to say.'));
           valid = false;
         }
         if (occupation.length < 2) {
-          setFieldError(occupationInput, errorOccupation, 'Please share what you do (e.g., Engineer, Farmer, Student).');
+          setFieldError(occupationInput, errorOccupation, t('msg.errOccupation', null, 'Please share what you do (e.g., Engineer, Farmer, Student).'));
           valid = false;
         }
         if (!agreesAfricaMustBeDefended) {
           setFieldError(
             pledgeCheckbox,
             errorPledge,
-            'To open an account, please confirm that you agree that for anyone to be free anywhere, Africa must be defended.'
+            t(
+              'msg.errPledge',
+              null,
+              'To open an account, please confirm that you agree that for anyone to be free anywhere, Africa must be defended.'
+            )
           );
           valid = false;
         }
         if (!valid) return;
 
-        const originalLabel = signupSubmitBtn.textContent;
         signupSubmitBtn.disabled = true;
-        signupSubmitBtn.textContent = 'Creating Account...';
+        signupSubmitBtn.textContent = t('auth.registerBusy', null, 'Creating Account...');
 
         try {
           const result = await api.createAccount({
@@ -951,42 +1045,55 @@
             if (verifyIntroDesc) {
               verifyIntroDesc.textContent =
                 result.deliveryMode === 'email'
-                  ? `We sent a confirmation link and 6-digit code to ${result.email}. Confirm your email address below to activate account ${result.memberId}.`
-                  : `Account ${result.memberId} is reserved for ${result.email} and awaits email confirmation. Confirm below to activate your account.`;
+                  ? t(
+                      'auth.verifyIntroSent',
+                      { email: result.email, memberId: result.memberId },
+                      `We sent a confirmation link and 6-digit code to ${result.email}. Confirm your email address below to activate account ${result.memberId}.`
+                    )
+                  : t(
+                      'auth.verifyIntroReserved',
+                      { email: result.email, memberId: result.memberId },
+                      `Account ${result.memberId} is reserved for ${result.email} and awaits email confirmation. Confirm below to activate your account.`
+                    );
             }
             applyVerificationPreview(result);
             switchAuthTab('verify');
             showAlert(
               authGlobalAlert,
-              `Account created (${result.memberId}). Confirm ${result.email} to enter your member portal and submit proposals.`,
+              t(
+                'msg.accountCreated',
+                { memberId: result.memberId, email: result.email },
+                `Account created (${result.memberId}). Confirm ${result.email} to enter your member portal and submit proposals.`
+              ),
               'success'
             );
             if (verifyCodeInput) verifyCodeInput.focus();
           }
         } catch (err) {
+          const msg = translateError(err, 'msg.errGenericRegister', 'Unable to create account right now.');
           if (err.code === 'ACCOUNT_EXISTS') {
-            setFieldError(emailInput, errorEmail, err.message);
-            showAlert(authGlobalAlert, err.message, 'info');
+            setFieldError(emailInput, errorEmail, msg);
+            showAlert(authGlobalAlert, msg, 'info');
           } else if (err.field === 'fullName') {
-            setFieldError(nameInput, errorName, err.message);
+            setFieldError(nameInput, errorName, t('msg.errName', null, err.message));
           } else if (err.field === 'password') {
-            setFieldError(passwordInput, errorPassword, err.message);
+            setFieldError(passwordInput, errorPassword, t('msg.errPassword', null, err.message));
           } else if (err.field === 'country') {
-            setFieldError(countrySelect, errorCountry, err.message);
+            setFieldError(countrySelect, errorCountry, t('msg.errCountry', null, err.message));
           } else if (err.field === 'age') {
-            setFieldError(ageInput, errorAge, err.message);
+            setFieldError(ageInput, errorAge, t('msg.errAge', null, err.message));
           } else if (err.field === 'gender') {
-            setFieldError(genderSelect, errorGender, err.message);
+            setFieldError(genderSelect, errorGender, t('msg.errGender', null, err.message));
           } else if (err.field === 'occupation') {
-            setFieldError(occupationInput, errorOccupation, err.message);
+            setFieldError(occupationInput, errorOccupation, t('msg.errOccupation', null, err.message));
           } else if (err.field === 'agreesAfricaMustBeDefended') {
-            setFieldError(pledgeCheckbox, errorPledge, err.message);
+            setFieldError(pledgeCheckbox, errorPledge, t('msg.errPledge', null, err.message));
           } else {
-            showAlert(authGlobalAlert, err.message || 'Unable to create account right now.', 'error');
+            showAlert(authGlobalAlert, msg, 'error');
           }
         } finally {
           signupSubmitBtn.disabled = false;
-          signupSubmitBtn.textContent = originalLabel;
+          signupSubmitBtn.textContent = t('auth.registerBtn', null, 'Create Account & Send Confirmation');
         }
       });
     }
@@ -1003,18 +1110,17 @@
 
         let valid = true;
         if (!EMAIL_REGEX.test(email)) {
-          setFieldError(loginEmailInput, errorLoginEmail, 'Enter a valid email address.');
+          setFieldError(loginEmailInput, errorLoginEmail, t('msg.errLoginEmail', null, 'Enter a valid email address.'));
           valid = false;
         }
         if (!password) {
-          setFieldError(loginPasswordInput, errorLoginPassword, 'Enter your password.');
+          setFieldError(loginPasswordInput, errorLoginPassword, t('msg.errLoginPassword', null, 'Enter your password.'));
           valid = false;
         }
         if (!valid) return;
 
-        const originalLabel = loginSubmitBtn.textContent;
         loginSubmitBtn.disabled = true;
-        loginSubmitBtn.textContent = 'Signing In...';
+        loginSubmitBtn.textContent = t('auth.loginBusy', null, 'Signing In...');
 
         try {
           const result = await api.signIn({ email, password });
@@ -1023,16 +1129,17 @@
             enterPortal(result.account);
           }
         } catch (err) {
+          const msg = translateError(err, 'msg.errGenericLogin', 'Invalid email or password.');
           if (err.code === 'EMAIL_NOT_VERIFIED') {
             state.pendingUnverifiedEmail = err.email || email;
             if (loginUnverifiedCallout) loginUnverifiedCallout.hidden = false;
-            showAlert(authGlobalAlert, err.message, 'info');
+            showAlert(authGlobalAlert, msg, 'info');
           } else {
-            showAlert(authGlobalAlert, err.message || 'Invalid email or password.', 'error');
+            showAlert(authGlobalAlert, msg, 'error');
           }
         } finally {
           loginSubmitBtn.disabled = false;
-          loginSubmitBtn.textContent = originalLabel;
+          loginSubmitBtn.textContent = t('auth.loginBtn', null, 'Sign In to Member Account');
         }
       });
     }
@@ -1049,7 +1156,7 @@
 
     // 3) Email confirmation via 6-digit code OR verification link
     async function confirmWithToken(token) {
-      showAlert(authGlobalAlert, 'Confirming your email address...', 'info');
+      showAlert(authGlobalAlert, t('msg.confirmingEmail', null, 'Confirming your email address...'), 'info');
       switchAuthTab('verify');
       try {
         const result = await api.verifyEmail({ token });
@@ -1064,11 +1171,19 @@
           applyVerificationPreview(null);
           enterPortal(
             result.account,
-            'Your email address is confirmed! Welcome to your #buybackafrica member account — you can now submit practical prosperity proposals below.'
+            t(
+              'msg.emailConfirmedWelcome',
+              null,
+              'Your email address is confirmed! Welcome to your #buybackafrica member account — you can now submit practical prosperity proposals below.'
+            )
           );
         }
       } catch (err) {
-        showAlert(authGlobalAlert, err.message || 'Unable to confirm email link.', 'error');
+        showAlert(
+          authGlobalAlert,
+          translateError(err, 'msg.errGenericVerifyLink', 'Unable to confirm email link.'),
+          'error'
+        );
       }
     }
 
@@ -1090,18 +1205,17 @@
 
         let valid = true;
         if (!EMAIL_REGEX.test(email)) {
-          setFieldError(verifyEmailInput, errorVerifyEmail, 'Enter the email address you registered with.');
+          setFieldError(verifyEmailInput, errorVerifyEmail, t('msg.errVerifyEmail', null, 'Enter the email address you registered with.'));
           valid = false;
         }
         if (!/^\d{6}$/.test(code)) {
-          setFieldError(verifyCodeInput, errorVerifyCode, 'Enter the 6-digit confirmation code.');
+          setFieldError(verifyCodeInput, errorVerifyCode, t('msg.errVerifyCode', null, 'Enter the 6-digit confirmation code.'));
           valid = false;
         }
         if (!valid) return;
 
-        const originalLabel = verifySubmitBtn.textContent;
         verifySubmitBtn.disabled = true;
-        verifySubmitBtn.textContent = 'Confirming Email...';
+        verifySubmitBtn.textContent = t('auth.verifyBusy', null, 'Confirming Email...');
 
         try {
           const result = await api.verifyEmail({ email, code });
@@ -1110,15 +1224,20 @@
             applyVerificationPreview(null);
             enterPortal(
               result.account,
-              'Your email address is confirmed! Welcome to your #buybackafrica member account — you can now submit practical prosperity proposals below.'
+              t(
+                'msg.emailConfirmedWelcome',
+                null,
+                'Your email address is confirmed! Welcome to your #buybackafrica member account — you can now submit practical prosperity proposals below.'
+              )
             );
           }
         } catch (err) {
-          setFieldError(verifyCodeInput, errorVerifyCode, err.message);
-          showAlert(authGlobalAlert, err.message || 'Invalid confirmation code.', 'error');
+          const msg = translateError(err, 'msg.errGenericVerify', 'Invalid confirmation code.');
+          setFieldError(verifyCodeInput, errorVerifyCode, msg);
+          showAlert(authGlobalAlert, msg, 'error');
         } finally {
           verifySubmitBtn.disabled = false;
-          verifySubmitBtn.textContent = originalLabel;
+          verifySubmitBtn.textContent = t('auth.verifyBtn', null, 'Confirm Email & Activate Account');
         }
       });
     }
@@ -1127,20 +1246,20 @@
       verifyResendBtn.addEventListener('click', async () => {
         const email = (verifyEmailInput?.value || '').trim().toLowerCase();
         if (!EMAIL_REGEX.test(email)) {
-          setFieldError(verifyEmailInput, errorVerifyEmail, 'Enter your email address first.');
+          setFieldError(verifyEmailInput, errorVerifyEmail, t('msg.errEmailFirst', null, 'Enter your email address first.'));
           return;
         }
         verifyResendBtn.disabled = true;
-        if (verifyResendStatus) verifyResendStatus.textContent = 'Sending...';
+        if (verifyResendStatus) verifyResendStatus.textContent = t('auth.resendSending', null, 'Sending...');
         try {
           const res = await api.resendVerification(email);
           applyVerificationPreview(res);
           if (verifyResendStatus) {
-            verifyResendStatus.textContent = res.message || 'New confirmation issued.';
+            verifyResendStatus.textContent = t('auth.resendIssued', null, res.message || 'New confirmation issued.');
           }
         } catch (err) {
           if (verifyResendStatus) {
-            verifyResendStatus.textContent = err.message || 'Could not resend right now.';
+            verifyResendStatus.textContent = translateError(err, 'msg.errGenericResend', 'Could not resend right now.');
           }
         } finally {
           setTimeout(() => {
@@ -1182,27 +1301,27 @@
 
         let valid = true;
         if (title.length < 5) {
-          setFieldError(proposalTitleInput, errorProposalTitle, 'Enter a clear title (at least 5 characters).');
+          setFieldError(proposalTitleInput, errorProposalTitle, t('msg.errTitle', null, 'Enter a clear title (at least 5 characters).'));
           valid = false;
         }
         if (!region) {
-          setFieldError(proposalRegionSelect, errorProposalRegion, 'Select an African country or region.');
+          setFieldError(proposalRegionSelect, errorProposalRegion, t('msg.errRegion', null, 'Select an African country or region.'));
           valid = false;
         }
         if (!sector) {
-          setFieldError(proposalSectorSelect, errorProposalSector, 'Select a focus area.');
+          setFieldError(proposalSectorSelect, errorProposalSector, t('msg.errSector', null, 'Select a focus area.'));
           valid = false;
         }
         if (description.length < 25) {
-          setFieldError(proposalDescInput, errorProposalDesc, 'Describe what should happen and how (at least 25 characters).');
+          setFieldError(proposalDescInput, errorProposalDesc, t('msg.errDesc', null, 'Describe what should happen and how (at least 25 characters).'));
           valid = false;
         }
         if (directImpact.length < 15) {
-          setFieldError(proposalImpactInput, errorProposalImpact, 'Explain how this brings prosperity directly to the people (at least 15 characters).');
+          setFieldError(proposalImpactInput, errorProposalImpact, t('msg.errImpact', null, 'Explain how this brings prosperity directly to the people (at least 15 characters).'));
           valid = false;
         }
         if (!nonPoliticalConfirmed) {
-          setFieldError(proposalNonPoliticalCheckbox, errorProposalPledge, 'Please confirm this proposal contains no political topics.');
+          setFieldError(proposalNonPoliticalCheckbox, errorProposalPledge, t('msg.errNonPolitical', null, 'Please confirm this proposal contains no political topics.'));
           valid = false;
         }
 
@@ -1214,19 +1333,26 @@
           region,
         });
         if (!policyCheck.allowed) {
+          const localizedReason = t('msg.policyReason', null, policyCheck.reason);
+          const localizedCats = i18n
+            ? i18n.formatPolicyCategories(policyCheck.matchedCategories)
+            : policyCheck.matchedCategories.join(', ');
           if (proposalPolicyViolation && proposalPolicyViolationText) {
             proposalPolicyViolation.hidden = false;
-            proposalPolicyViolationText.textContent = `${policyCheck.reason} (Detected: ${policyCheck.matchedCategories.join(', ')})`;
+            proposalPolicyViolationText.textContent = t(
+              'msg.policyDetected',
+              { reason: localizedReason, categories: localizedCats },
+              `${localizedReason} (Detected: ${localizedCats})`
+            );
           }
-          showAlert(proposalFeedbackAlert, policyCheck.reason, 'error');
+          showAlert(proposalFeedbackAlert, localizedReason, 'error');
           valid = false;
         }
 
         if (!valid) return;
 
-        const originalLabel = proposalSubmitBtn.textContent;
         proposalSubmitBtn.disabled = true;
-        proposalSubmitBtn.textContent = 'Submitting Proposal...';
+        proposalSubmitBtn.textContent = t('portal.submittingBtn', null, 'Submitting Proposal...');
 
         try {
           const res = await api.createSubmission({
@@ -1253,26 +1379,44 @@
             renderSubmissions();
             showAlert(
               proposalFeedbackAlert,
-              `Proposal submitted (${res.submission.referenceCode}). Thank you for contributing practical prosperity ideas for Africa.`,
+              t(
+                'msg.proposalSubmitted',
+                { ref: res.submission.referenceCode },
+                `Proposal submitted (${res.submission.referenceCode}). Thank you for contributing practical prosperity ideas for Africa.`
+              ),
               'success'
             );
           }
         } catch (err) {
+          const msg = translateError(err, 'msg.errGenericSubmit', 'Unable to submit proposal right now.');
           if (err.code === 'POLITICAL_CONTENT_BLOCKED') {
             if (proposalPolicyViolation && proposalPolicyViolationText) {
               proposalPolicyViolation.hidden = false;
-              proposalPolicyViolationText.textContent = err.message;
+              proposalPolicyViolationText.textContent = msg;
             }
-            showAlert(proposalFeedbackAlert, err.message, 'error');
+            showAlert(proposalFeedbackAlert, msg, 'error');
           } else if (err.status === 401) {
             exitPortal();
-            showAlert(authGlobalAlert, 'Your session expired. Please sign in again.', 'info');
+            showAlert(authGlobalAlert, t('msg.sessionExpired', null, 'Your session expired. Please sign in again.'), 'info');
           } else {
-            showAlert(proposalFeedbackAlert, err.message || 'Unable to submit proposal right now.', 'error');
+            showAlert(proposalFeedbackAlert, msg, 'error');
           }
         } finally {
           proposalSubmitBtn.disabled = false;
-          proposalSubmitBtn.textContent = originalLabel;
+          proposalSubmitBtn.textContent = t('portal.submitBtn', null, 'Submit Prosperity Proposal');
+        }
+      });
+    }
+
+    // Re-render dynamic UI elements whenever the active language changes
+    if (i18n && typeof i18n.onChange === 'function') {
+      i18n.onChange(() => {
+        updateNavCtas(state.account);
+        syncPasswordToggleLabels();
+        updateCountersAndPolicy();
+        if (state.account) {
+          syncMemberIdentity(state.account);
+          renderSubmissions();
         }
       });
     }

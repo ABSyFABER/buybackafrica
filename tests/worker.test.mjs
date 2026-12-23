@@ -878,4 +878,222 @@ test('Suggestion submission notifies buybackafrica@proton.me via ctx.waitUntil, 
   }
 });
 
+test('i18n dictionaries have 100% key parity across en, fr, sw, de, it and cover all index.html keys', () => {
+  const langs = ['en', 'fr', 'sw', 'de', 'it'];
+  function flatten(obj, prefix = '') {
+    const out = {};
+    for (const [k, v] of Object.entries(obj)) {
+      const key = prefix ? `${prefix}.${k}` : k;
+      if (v && typeof v === 'object' && !Array.isArray(v)) {
+        Object.assign(out, flatten(v, key));
+      } else {
+        out[key] = v;
+      }
+    }
+    return out;
+  }
+
+  const dicts = {};
+  for (const lang of langs) {
+    const raw = fs.readFileSync(path.resolve(process.cwd(), `i18n/${lang}.json`), 'utf8');
+    dicts[lang] = flatten(JSON.parse(raw));
+  }
+
+  const enKeys = Object.keys(dicts.en).sort();
+  assert.ok(enKeys.length > 200, 'Expected full translation dictionary');
+
+  for (const lang of langs) {
+    const keys = Object.keys(dicts[lang]).sort();
+    assert.deepEqual(keys, enKeys, `Key mismatch in i18n/${lang}.json`);
+    for (const k of enKeys) {
+      assert.equal(typeof dicts[lang][k], 'string', `Expected string at ${lang}:${k}`);
+      assert.ok(dicts[lang][k].trim().length > 0, `Empty translation at ${lang}:${k}`);
+    }
+  }
+
+  // Verify every data-i18n* key referenced in index.html exists in en.json
+  const html = fs.readFileSync(path.resolve(process.cwd(), 'index.html'), 'utf8');
+  const attrRegex = /data-i18n(?:-(?:html|placeholder|aria|alt|label|donut))?="([^"]+)"/g;
+  const usedKeys = new Set();
+  let m;
+  while ((m = attrRegex.exec(html)) !== null) {
+    usedKeys.add(m[1]);
+  }
+  assert.ok(usedKeys.size > 150, 'Expected index.html to contain data-i18n attributes');
+  for (const key of usedKeys) {
+    assert.ok(key in dicts.en, `index.html references missing i18n key: ${key}`);
+  }
+});
+
+test('Worker edge localization serves /fr, /sw, /de, /it with localized HTML & meta while keeping /admin English', async () => {
+  const indexHtml = fs.readFileSync(path.resolve(process.cwd(), 'index.html'), 'utf8');
+  const adminHtml = fs.readFileSync(path.resolve(process.cwd(), 'admin.html'), 'utf8');
+  const env = makeEnv({
+    ASSETS: {
+      async fetch(req) {
+        const u = new URL(req.url);
+        if (u.pathname === '/' || u.pathname === '/index.html') {
+          return new Response(indexHtml, { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+        }
+        if (u.pathname === '/admin' || u.pathname === '/admin.html') {
+          return new Response(adminHtml, { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+        }
+        const dictMatch = u.pathname.match(/^\/i18n\/(en|fr|sw|de|it)\.json$/);
+        if (dictMatch) {
+          const raw = fs.readFileSync(path.resolve(process.cwd(), `i18n/${dictMatch[1]}.json`), 'utf8');
+          return new Response(raw, { headers: { 'Content-Type': 'application/json' } });
+        }
+        return new Response('Not Found', { status: 404 });
+      },
+    },
+  });
+
+  const expectations = [
+    { lang: 'fr', ogLocale: 'fr_FR', tagline: "IL N'Y A PAS DE SOLUTION POLITIQUE.", country: 'Allemagne' },
+    { lang: 'sw', ogLocale: 'sw_KE', tagline: 'HAKUNA SULUHISHO LA KISIASA.', country: 'Ujerumani' },
+    { lang: 'de', ogLocale: 'de_DE', tagline: 'ES GIBT KEINE POLITISCHE LÖSUNG.', country: 'Deutschland' },
+    { lang: 'it', ogLocale: 'it_IT', tagline: 'NON ESISTE UNA SOLUZIONE POLITICA.', country: 'Germania' },
+  ];
+
+  for (const exp of expectations) {
+    const req = new Request(`https://buybackafrica.buildandprotect.workers.dev/${exp.lang}`);
+    const res = await worker.fetch(req, env);
+    assert.equal(res.status, 200);
+    assert.equal(res.headers.get('Content-Language'), exp.lang);
+    const body = await res.text();
+    assert.ok(body.includes(`<html lang="${exp.lang}">`), `Expected lang="${exp.lang}"`);
+    assert.ok(body.includes(`content="${exp.ogLocale}"`), `Expected og:locale=${exp.ogLocale}`);
+    assert.ok(
+      body.includes(`href="https://buybackafrica.buildandprotect.workers.dev/${exp.lang}"`),
+      `Expected localized canonical URL for ${exp.lang}`
+    );
+    assert.ok(body.includes(exp.tagline), `Expected localized hero tagline for ${exp.lang}`);
+    assert.ok(
+      body.includes(`value="Germany" data-iso="DE">${exp.country}</option>`),
+      `Expected Intl.DisplayNames country "${exp.country}" while preserving canonical English value="Germany"`
+    );
+  }
+
+  // /admin stays untouched in English
+  const adminRes = await worker.fetch(
+    new Request('https://buybackafrica.buildandprotect.workers.dev/admin'),
+    env
+  );
+  assert.equal(adminRes.status, 200);
+  const adminBody = await adminRes.text();
+  assert.ok(adminBody.includes('<html lang="en">'));
+  assert.ok(adminBody.includes('Admin Dashboard'));
+});
+
+test('Confirmation emails are sent in the member signup language while admin notifications stay in English', async () => {
+  const sentEmails = [];
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (url, init) => {
+    if (String(url) === 'https://api.resend.com/emails') {
+      sentEmails.push(JSON.parse(init.body));
+      return new Response(JSON.stringify({ id: `re_lang_${sentEmails.length}` }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+    return originalFetch(url, init);
+  };
+
+  try {
+    const env = makeEnv({
+      RESEND_API_KEY: 're_test_key',
+      EMAIL_FROM: 'noreply@absyfaberconsulting.de',
+      EMAIL_FROM_NAME: '#buybackafrica',
+      ADMIN_NOTIFY_EMAIL: 'buybackafrica@proton.me',
+    });
+
+    const cases = [
+      { lang: 'fr', email: 'aminata@example.com', name: 'Aminata Diallo', subjectPart: 'Confirmez votre compte', cta: 'Confirmer l&#39;adresse e-mail' },
+      { lang: 'sw', email: 'juma@example.com', name: 'Juma Mwangi', subjectPart: 'Thibitisha akaunti yako', cta: 'Thibitisha Barua Pepe' },
+      { lang: 'de', email: 'hannah@example.com', name: 'Hannah Klein', subjectPart: 'Bestätige dein #buybackafrica-Konto', cta: 'E-Mail-Adresse bestätigen' },
+      { lang: 'it', email: 'marco@example.com', name: 'Marco Rossi', subjectPart: 'Conferma il tuo account', cta: 'Conferma indirizzo email' },
+    ];
+
+    for (const c of cases) {
+      const before = sentEmails.length;
+      const tasks = [];
+      const ctx = { waitUntil: (p) => tasks.push(p) };
+      const reg = await callApi(env, '/api/auth/register', {
+        method: 'POST',
+        ctx,
+        body: {
+          fullName: c.name,
+          email: c.email,
+          password: 'SecurePassword123!',
+          country: 'Senegal',
+          age: 29,
+          gender: 'female',
+          occupation: 'Engineer',
+          agreesAfricaMustBeDefended: true,
+          language: c.lang,
+        },
+      });
+      await Promise.all(tasks);
+
+      assert.equal(reg.status, 201);
+      assert.equal(reg.data.language, c.lang);
+
+      const newMessages = sentEmails.slice(before);
+      const userEmail = newMessages.find((m) => m.to.includes(c.email));
+      const adminEmail = newMessages.find((m) => m.to.includes('buybackafrica@proton.me'));
+
+      assert.ok(userEmail, `Expected confirmation email for ${c.lang}`);
+      assert.ok(userEmail.subject.includes(c.subjectPart), `Expected ${c.lang} subject, got: ${userEmail.subject}`);
+      assert.ok(userEmail.html.includes(`<html lang="${c.lang}">`), `Expected html lang="${c.lang}"`);
+      assert.ok(userEmail.html.includes(c.cta), `Expected localized CTA "${c.cta}"`);
+      assert.ok(
+        userEmail.text.includes(`https://buybackafrica.buildandprotect.workers.dev/${c.lang}?verify=`),
+        `Expected localized verification URL for ${c.lang}`
+      );
+
+      assert.ok(adminEmail, 'Expected admin notification email');
+      assert.ok(adminEmail.subject.includes('New #buybackafrica Member'));
+    }
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test('Non-political policy blocks Swahili and Italian political topics while allowing practical ideas', () => {
+  const blocked = [
+    {
+      title: 'Kuanzisha chama cha siasa kabla ya uchaguzi',
+      description: 'Tupige kura kubadilisha serikali na wabunge katika bunge.',
+      directImpact: 'Siasa mpya itasaidia.',
+    },
+    {
+      title: 'Creare un partito politico per le prossime elezioni',
+      description: 'Dobbiamo cambiare il governo e il parlamento con nuovi politici.',
+      directImpact: 'Riforma politica.',
+    },
+  ];
+  for (const item of blocked) {
+    const res = checkNonPoliticalPolicy(item);
+    assert.equal(res.allowed, false, `Expected blocked: ${item.title}`);
+  }
+
+  const allowed = [
+    {
+      title: 'Kiwanda cha kijiji cha kusindika kakao na korosho',
+      description: 'Kujenga karakana ya ndani ya kusindika mazao ili wakulima wauze bidhaa zilizokamilika badala ya malighafi.',
+      directImpact: 'Familia za wakulima zitaongeza kipato chao moja kwa moja kijijini.',
+    },
+    {
+      title: 'Celle frigorifere solari di villaggio per agricoltori locali',
+      description: 'Costruire impianti di refrigerazione solare gestiti da cooperative locali per ridurre gli sprechi di mango e pomodori.',
+      directImpact: 'I lavoratori e le famiglie mantengono il reddito nella comunità.',
+    },
+  ];
+  for (const item of allowed) {
+    const res = checkNonPoliticalPolicy(item);
+    assert.equal(res.allowed, true, `Expected allowed: ${item.title}`);
+  }
+});
+
+
 

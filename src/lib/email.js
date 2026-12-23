@@ -53,35 +53,139 @@ export function getEmailDeliveryStatus(env) {
   };
 }
 
-function buildConfirmationEmail({ fullName, memberId, verificationUrl, verificationCode, supportEmail }) {
+const CONFIRMATION_EMAIL_COPY = Object.freeze({
+  en: {
+    subject: (code) => `Confirm your #buybackafrica account — Code: ${code}`,
+    tagline: 'There is no political solution.',
+    greeting: (name) => `Hello ${name},`,
+    greetingHtml: (safeName) => `Hello <strong>${safeName}</strong>,`,
+    introText: (memberId) =>
+      `Please confirm your email address to activate your #buybackafrica member account (${memberId}).\nOnce confirmed, you can sign in to submit practical, non-political proposals for what should be improved, better implemented, built, or done in Africa to bring prosperity directly to the people.`,
+    introHtml: (safeMemberId) =>
+      `Confirm your email address to activate your member account (<strong style="color:#D4A938;">${safeMemberId}</strong>). Once confirmed, you can submit practical, non-political ideas for what should be improved, better implemented, built, or done in Africa to bring prosperity directly to the people.`,
+    linkLabel: 'Confirm using this link (expires in 24 hours):',
+    ctaLabel: 'Confirm Email Address',
+    codeLabelText: 'Or enter this 6-digit confirmation code on the website:',
+    codeLabelHtml: 'Or enter your 6-digit confirmation code',
+    expiryNote: 'This confirmation link and code expire in 24 hours.',
+    ignoreNote: 'If you did not open an account with #buybackafrica, you can safely ignore this email.',
+    ignoreHtml: (safeSupport) =>
+      `If you did not create this account, you can safely ignore this message. Support: <a href="mailto:${safeSupport}" style="color:#C8C8C8;">${safeSupport}</a>`,
+    questionsLabel: 'Questions:',
+  },
+  fr: {
+    subject: (code) => `Confirmez votre compte #buybackafrica — Code : ${code}`,
+    tagline: "Il n'y a pas de solution politique.",
+    greeting: (name) => `Bonjour ${name},`,
+    greetingHtml: (safeName) => `Bonjour <strong>${safeName}</strong>,`,
+    introText: (memberId) =>
+      `Veuillez confirmer votre adresse e-mail pour activer votre compte membre #buybackafrica (${memberId}).\nUne fois confirmé, vous pourrez vous connecter pour soumettre des propositions pratiques et apolitiques sur ce qui doit être amélioré, mieux mis en œuvre, construit ou fait en Afrique pour apporter la prospérité directement au peuple.`,
+    introHtml: (safeMemberId) =>
+      `Confirmez votre adresse e-mail pour activer votre compte membre (<strong style="color:#D4A938;">${safeMemberId}</strong>). Une fois confirmé, vous pourrez soumettre des idées pratiques et apolitiques sur ce qui doit être amélioré, mieux mis en œuvre, construit ou fait en Afrique pour apporter la prospérité directement au peuple.`,
+    linkLabel: 'Confirmez via ce lien (valable 24 heures) :',
+    ctaLabel: "Confirmer l'adresse e-mail",
+    codeLabelText: 'Ou saisissez ce code de confirmation à 6 chiffres sur le site :',
+    codeLabelHtml: 'Ou saisissez votre code de confirmation à 6 chiffres',
+    expiryNote: 'Ce lien et ce code de confirmation expirent dans 24 heures.',
+    ignoreNote: "Si vous n'avez pas ouvert de compte sur #buybackafrica, vous pouvez ignorer cet e-mail en toute sécurité.",
+    ignoreHtml: (safeSupport) =>
+      `Si vous n'avez pas créé ce compte, vous pouvez ignorer ce message en toute sécurité. Support : <a href="mailto:${safeSupport}" style="color:#C8C8C8;">${safeSupport}</a>`,
+    questionsLabel: 'Questions :',
+  },
+  sw: {
+    subject: (code) => `Thibitisha akaunti yako ya #buybackafrica — Msimbo: ${code}`,
+    tagline: 'Hakuna suluhisho la kisiasa.',
+    greeting: (name) => `Habari ${name},`,
+    greetingHtml: (safeName) => `Habari <strong>${safeName}</strong>,`,
+    introText: (memberId) =>
+      `Tafadhali thibitisha anwani yako ya barua pepe ili kuwezesha akaunti yako ya mwanachama wa #buybackafrica (${memberId}).\nUkishathibitisha, unaweza kuingia na kuwasilisha mapendekezo ya vitendo yasiyo ya kisiasa kuhusu kile kinachopaswa kuboreshwa, kutekelezwa vizuri zaidi, kujengwa, au kufanywa barani Afrika ili kuleta ustawi moja kwa moja kwa wananchi.`,
+    introHtml: (safeMemberId) =>
+      `Thibitisha anwani yako ya barua pepe ili kuwezesha akaunti yako ya mwanachama (<strong style="color:#D4A938;">${safeMemberId}</strong>). Ukishathibitisha, unaweza kuwasilisha mawazo ya vitendo yasiyo ya kisiasa kuhusu kinachopaswa kuboreshwa, kutekelezwa bora zaidi, kujengwa, au kufanywa barani Afrika ili kuleta ustawi moja kwa moja kwa wananchi.`,
+    linkLabel: 'Thibitisha kwa kutumia kiungo hiki (muda wake ni saa 24):',
+    ctaLabel: 'Thibitisha Barua Pepe',
+    codeLabelText: 'Au ingiza msimbo huu wa uthibitisho wa tarakimu 6 kwenye tovuti:',
+    codeLabelHtml: 'Au ingiza msimbo wako wa uthibitisho wa tarakimu 6',
+    expiryNote: 'Kiungo na msimbo huu wa uthibitisho huisha muda wake baada ya saa 24.',
+    ignoreNote: 'Ikiwa hukufungua akaunti na #buybackafrica, unaweza kupuuza barua pepe hii kwa usalama.',
+    ignoreHtml: (safeSupport) =>
+      `Ikiwa hukuunda akaunti hii, unaweza kupuuza ujumbe huu kwa usalama. Msaada: <a href="mailto:${safeSupport}" style="color:#C8C8C8;">${safeSupport}</a>`,
+    questionsLabel: 'Maswali:',
+  },
+  de: {
+    subject: (code) => `Bestätige dein #buybackafrica-Konto — Code: ${code}`,
+    tagline: 'Es gibt keine politische Lösung.',
+    greeting: (name) => `Hallo ${name},`,
+    greetingHtml: (safeName) => `Hallo <strong>${safeName}</strong>,`,
+    introText: (memberId) =>
+      `Bitte bestätige deine E-Mail-Adresse, um dein #buybackafrica-Mitgliedskonto (${memberId}) zu aktivieren.\nNach der Bestätigung kannst du dich anmelden und praktische, unpolitische Vorschläge einreichen, was in Afrika verbessert, besser umgesetzt, gebaut oder getan werden sollte, um Wohlstand direkt zu den Menschen zu bringen.`,
+    introHtml: (safeMemberId) =>
+      `Bestätige deine E-Mail-Adresse, um dein Mitgliedskonto (<strong style="color:#D4A938;">${safeMemberId}</strong>) zu aktivieren. Nach der Bestätigung kannst du praktische, unpolitische Ideen einreichen, was in Afrika verbessert, besser umgesetzt, gebaut oder getan werden sollte, um Wohlstand direkt zu den Menschen zu bringen.`,
+    linkLabel: 'Über diesen Link bestätigen (24 Stunden gültig):',
+    ctaLabel: 'E-Mail-Adresse bestätigen',
+    codeLabelText: 'Oder gib diesen 6-stelligen Bestätigungscode auf der Website ein:',
+    codeLabelHtml: 'Oder gib deinen 6-stelligen Bestätigungscode ein',
+    expiryNote: 'Dieser Bestätigungslink und Code sind 24 Stunden gültig.',
+    ignoreNote: 'Wenn du kein Konto bei #buybackafrica eröffnet hast, kannst du diese E-Mail einfach ignorieren.',
+    ignoreHtml: (safeSupport) =>
+      `Wenn du dieses Konto nicht erstellt hast, kannst du diese Nachricht einfach ignorieren. Support: <a href="mailto:${safeSupport}" style="color:#C8C8C8;">${safeSupport}</a>`,
+    questionsLabel: 'Fragen:',
+  },
+  it: {
+    subject: (code) => `Conferma il tuo account #buybackafrica — Codice: ${code}`,
+    tagline: 'Non esiste una soluzione politica.',
+    greeting: (name) => `Ciao ${name},`,
+    greetingHtml: (safeName) => `Ciao <strong>${safeName}</strong>,`,
+    introText: (memberId) =>
+      `Conferma il tuo indirizzo email per attivare il tuo account membro #buybackafrica (${memberId}).\nUna volta confermato, potrai accedere per inviare proposte pratiche e apolitiche su ciò che dovrebbe essere migliorato, attuato meglio, costruito o fatto in Africa per portare prosperità direttamente alla popolazione.`,
+    introHtml: (safeMemberId) =>
+      `Conferma il tuo indirizzo email per attivare il tuo account membro (<strong style="color:#D4A938;">${safeMemberId}</strong>). Una volta confermato, potrai inviare idee pratiche e apolitiche su ciò che dovrebbe essere migliorato, attuato meglio, costruito o fatto in Africa per portare prosperità direttamente alla popolazione.`,
+    linkLabel: 'Conferma tramite questo link (valido per 24 ore):',
+    ctaLabel: 'Conferma indirizzo email',
+    codeLabelText: 'Oppure inserisci questo codice di conferma a 6 cifre sul sito:',
+    codeLabelHtml: 'Oppure inserisci il tuo codice di conferma a 6 cifre',
+    expiryNote: 'Questo link e codice di conferma scadono tra 24 ore.',
+    ignoreNote: 'Se non hai aperto un account con #buybackafrica, puoi ignorare tranquillamente questa email.',
+    ignoreHtml: (safeSupport) =>
+      `Se non hai creato questo account, puoi ignorare tranquillamente questo messaggio. Supporto: <a href="mailto:${safeSupport}" style="color:#C8C8C8;">${safeSupport}</a>`,
+    questionsLabel: 'Domande:',
+  },
+});
+
+function resolveEmailLanguage(language) {
+  const base = String(language || 'en').trim().toLowerCase().split(/[-_]/)[0];
+  return Object.prototype.hasOwnProperty.call(CONFIRMATION_EMAIL_COPY, base) ? base : 'en';
+}
+
+function buildConfirmationEmail({ fullName, memberId, verificationUrl, verificationCode, supportEmail, language }) {
+  const lang = resolveEmailLanguage(language);
+  const copy = CONFIRMATION_EMAIL_COPY[lang];
   const safeName = escapeHtml(fullName);
   const safeMemberId = escapeHtml(memberId);
   const safeUrl = escapeHtml(verificationUrl);
   const safeCode = escapeHtml(verificationCode);
   const safeSupport = escapeHtml(supportEmail || 'buybackafrica@proton.me');
 
-  const subject = `Confirm your #buybackafrica account — Code: ${verificationCode}`;
+  const subject = copy.subject(verificationCode);
 
   const text = [
-    `#BUYBACKAFRICA — There is no political solution.`,
+    `#BUYBACKAFRICA — ${copy.tagline}`,
     ``,
-    `Hello ${fullName},`,
+    copy.greeting(fullName),
     ``,
-    `Please confirm your email address to activate your #buybackafrica member account (${memberId}).`,
-    `Once confirmed, you can sign in to submit practical, non-political proposals for what should be improved, better implemented, built, or done in Africa to bring prosperity directly to the people.`,
+    copy.introText(memberId),
     ``,
-    `Confirm using this link (expires in 24 hours):`,
+    copy.linkLabel,
     verificationUrl,
     ``,
-    `Or enter this 6-digit confirmation code on the website:`,
+    copy.codeLabelText,
     verificationCode,
     ``,
-    `If you did not open an account with #buybackafrica, you can safely ignore this email.`,
-    `Questions: ${supportEmail || 'buybackafrica@proton.me'}`,
+    copy.ignoreNote,
+    `${copy.questionsLabel} ${supportEmail || 'buybackafrica@proton.me'}`,
   ].join('\n');
 
   const html = `<!DOCTYPE html>
-<html lang="en">
+<html lang="${lang}">
 <head><meta charset="UTF-8" /></head>
 <body style="margin:0;padding:0;background-color:#0A0A0A;color:#FFFFFF;font-family:Montserrat,Arial,sans-serif;">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#0A0A0A;padding:32px 16px;">
@@ -91,29 +195,28 @@ function buildConfirmationEmail({ fullName, memberId, verificationUrl, verificat
           <tr>
             <td style="padding-bottom:18px;border-bottom:1px solid #2A2A2A;">
               <div style="font-size:22px;font-weight:800;letter-spacing:0.06em;color:#FFFFFF;">#BUYBACKAFRICA</div>
-              <div style="font-size:11px;letter-spacing:0.2em;text-transform:uppercase;color:#C8C8C8;margin-top:4px;">There is no political solution.</div>
+              <div style="font-size:11px;letter-spacing:0.2em;text-transform:uppercase;color:#C8C8C8;margin-top:4px;">${escapeHtml(copy.tagline)}</div>
             </td>
           </tr>
           <tr>
             <td style="padding:24px 0 16px 0;font-size:15px;line-height:1.65;color:#E5E5E5;">
-              <p style="margin:0 0 14px 0;">Hello <strong>${safeName}</strong>,</p>
+              <p style="margin:0 0 14px 0;">${copy.greetingHtml(safeName)}</p>
               <p style="margin:0 0 14px 0;">
-                Confirm your email address to activate your member account (<strong style="color:#D4A938;">${safeMemberId}</strong>).
-                Once confirmed, you can submit practical, non-political ideas for what should be improved, better implemented, built, or done in Africa to bring prosperity directly to the people.
+                ${copy.introHtml(safeMemberId)}
               </p>
             </td>
           </tr>
           <tr>
             <td style="padding:8px 0 24px 0;">
               <a href="${safeUrl}" style="display:inline-block;background-color:#D4A938;color:#0A0A0A;text-decoration:none;font-weight:800;font-size:13px;letter-spacing:0.14em;text-transform:uppercase;padding:14px 26px;">
-                Confirm Email Address
+                ${escapeHtml(copy.ctaLabel)}
               </a>
             </td>
           </tr>
           <tr>
             <td style="padding:18px;background-color:#000000;border:1px solid #D4A938;">
               <div style="font-size:11px;letter-spacing:0.18em;text-transform:uppercase;color:#C8C8C8;margin-bottom:6px;">
-                Or enter your 6-digit confirmation code
+                ${escapeHtml(copy.codeLabelHtml)}
               </div>
               <div style="font-size:28px;font-weight:900;letter-spacing:0.28em;color:#D4A938;">
                 ${safeCode}
@@ -122,8 +225,8 @@ function buildConfirmationEmail({ fullName, memberId, verificationUrl, verificat
           </tr>
           <tr>
             <td style="padding-top:20px;font-size:12px;line-height:1.6;color:#949494;">
-              <p style="margin:0 0 8px 0;">This confirmation link and code expire in 24 hours.</p>
-              <p style="margin:0;">If you did not create this account, you can safely ignore this message. Support: <a href="mailto:${safeSupport}" style="color:#C8C8C8;">${safeSupport}</a></p>
+              <p style="margin:0 0 8px 0;">${escapeHtml(copy.expiryNote)}</p>
+              <p style="margin:0;">${copy.ignoreHtml(safeSupport)}</p>
             </td>
           </tr>
         </table>
@@ -133,7 +236,7 @@ function buildConfirmationEmail({ fullName, memberId, verificationUrl, verificat
 </body>
 </html>`;
 
-  return { subject, text, html };
+  return { subject, text, html, language: lang };
 }
 
 function formatGenderLabel(gender) {
@@ -391,6 +494,7 @@ export async function sendVerificationEmail(env, payload) {
         event: 'email_verification_preview',
         recipient: payload.email,
         memberId: payload.memberId,
+        language: content.language,
         bindingAttached: status.bindingAttached,
         fromConfigured: status.fromConfigured,
         note: 'Set RESEND_API_KEY (or BREVO_API_KEY / Cloudflare Email Sending) and EMAIL_FROM for live inbox delivery.',
@@ -400,6 +504,7 @@ export async function sendVerificationEmail(env, payload) {
       delivered: false,
       mode: 'preview',
       provider: 'preview',
+      language: content.language,
     };
   }
 
@@ -419,10 +524,11 @@ export async function sendVerificationEmail(env, payload) {
         provider: result.provider,
         recipient: payload.email,
         memberId: payload.memberId,
+        language: content.language,
         messageId: result.messageId || null,
       })
     );
-    return result;
+    return { ...result, language: content.language };
   } catch (err) {
     if (status.provider === 'cloudflare-email') {
       const code = err?.code || null;

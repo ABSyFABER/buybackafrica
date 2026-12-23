@@ -16,10 +16,20 @@
   <meta name="theme-color" content="#0A0A0A" />
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
   <link rel="canonical" href="https://buybackafrica.buildandprotect.workers.dev/" />
+  <link rel="alternate" hreflang="en" href="https://buybackafrica.buildandprotect.workers.dev/" />
+  <link rel="alternate" hreflang="fr" href="https://buybackafrica.buildandprotect.workers.dev/fr" />
+  <link rel="alternate" hreflang="sw" href="https://buybackafrica.buildandprotect.workers.dev/sw" />
+  <link rel="alternate" hreflang="de" href="https://buybackafrica.buildandprotect.workers.dev/de" />
+  <link rel="alternate" hreflang="it" href="https://buybackafrica.buildandprotect.workers.dev/it" />
+  <link rel="alternate" hreflang="x-default" href="https://buybackafrica.buildandprotect.workers.dev/" />
 
   <!-- Open Graph / WhatsApp / Social Sharing (Clean manifesto preview + official attached logo) -->
   <meta property="og:type" content="website" />
   <meta property="og:locale" content="en_US" />
+  <meta property="og:locale:alternate" content="fr_FR" />
+  <meta property="og:locale:alternate" content="sw_KE" />
+  <meta property="og:locale:alternate" content="de_DE" />
+  <meta property="og:locale:alternate" content="it_IT" />
   <meta property="og:site_name" content="#BUYBACKAFRICA" />
   <meta property="og:url" content="https://buybackafrica.buildandprotect.workers.dev/" />
   <meta property="og:title" content="#BUYBACKAFRICA" />
@@ -48,9 +58,9 @@
   <meta name="twitter:image:alt" content="#BUYBACKAFRICA — There is no political solution." />
 
   <!-- Favicons (Official Logo on Solid Matte Black) -->
-  <link rel="icon" type="image/svg+xml" href="assets/logos/favicon.svg" />
-  <link rel="icon" type="image/png" sizes="64x64" href="assets/logos/favicon-64.png" />
-  <link rel="apple-touch-icon" sizes="180x180" href="assets/logos/apple-touch-icon.png" />
+  <link rel="icon" type="image/svg+xml" href="/assets/logos/favicon.svg" />
+  <link rel="icon" type="image/png" sizes="64x64" href="/assets/logos/favicon-64.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/assets/logos/apple-touch-icon.png" />
 
   <!-- Search Engine Structured Data (Schema.org JSON-LD — indexed by search engines, ignored by WhatsApp previews) -->
   <script type="application/ld+json">
@@ -183,11 +193,11 @@
   />
 
   <!-- Modular Design System & Layout Stylesheets -->
-  <link rel="stylesheet" href="css/tokens.css" />
-  <link rel="stylesheet" href="css/styles.css" />
+  <link rel="stylesheet" href="/css/tokens.css" />
+  <link rel="stylesheet" href="/css/styles.css" />
 </head>
 <body id="top">
-  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <a class="skip-link" href="#main-content" data-i18n="meta.skipLink">Skip to main content</a>
 
   <!-- Shared Reusable SVG Sprite: Triangulated Wireframe Africa Mark + Geometric Divider Pattern -->
   <svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
@@ -247,32 +257,62 @@
   <!-- ==================== STICKY HEADER NAVIGATION ==================== -->
   <header class="site-header" id="site-header">
     <div class="container header-inner">
-      <a href="#top" class="brand-link" aria-label="#buybackafrica — Back to top">
+      <a href="#top" class="brand-link" aria-label="#buybackafrica — Back to top" data-i18n-aria="meta.brandAria">
         <svg class="brand-mark-svg" viewBox="0 0 100 104" aria-hidden="true">
           <use href="#africa-wireframe"></use>
         </svg>
         <span class="brand-wordmark">#BUYBACKAFRICA</span>
       </a>
 
-      <nav class="nav-desktop" aria-label="Primary navigation">
-        <a href="#origin" class="nav-link">Origin</a>
-        <a href="#research" class="nav-link">Research</a>
-        <a href="#pillars" class="nav-link">Pillars</a>
-        <a href="#structure" class="nav-link">Profit Split</a>
-        <a href="#implementation" class="nav-link">Implementation</a>
-        <a href="#drivers" class="nav-link">Drivers</a>
+      <nav class="nav-desktop" aria-label="Primary navigation" data-i18n-aria="meta.navAria">
+        <a href="#origin" class="nav-link" data-i18n="nav.origin">Origin</a>
+        <a href="#research" class="nav-link" data-i18n="nav.research">Research</a>
+        <a href="#pillars" class="nav-link" data-i18n="nav.pillars">Pillars</a>
+        <a href="#structure" class="nav-link" data-i18n="nav.structure">Profit Split</a>
+        <a href="#implementation" class="nav-link" data-i18n="nav.implementation">Implementation</a>
+        <a href="#drivers" class="nav-link" data-i18n="nav.drivers">Drivers</a>
       </nav>
 
       <div class="header-actions">
+        <div class="lang-switcher" id="lang-switcher">
+          <button
+            type="button"
+            class="lang-switcher__btn"
+            id="lang-switcher-btn"
+            aria-haspopup="menu"
+            aria-expanded="false"
+            aria-controls="lang-switcher-menu"
+            aria-label="Language"
+            data-i18n-aria="meta.langLabel"
+          >
+            <svg class="lang-switcher__icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <circle cx="12" cy="12" r="10" />
+              <line x1="2" y1="12" x2="22" y2="12" />
+              <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+            </svg>
+            <span class="lang-switcher__code" id="lang-switcher-code">EN</span>
+            <svg class="lang-switcher__caret" width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <polyline points="2.5 4.5 6 8 9.5 4.5" />
+            </svg>
+          </button>
+          <ul class="lang-switcher__menu" id="lang-switcher-menu" role="menu" aria-label="Language" data-i18n-aria="meta.langLabel" hidden>
+            <li role="none"><a href="/" class="lang-switcher__item is-active" role="menuitem" lang="en" hreflang="en" data-lang-option="en" aria-current="true"><span class="lang-switcher__item-code">EN</span><span>English</span></a></li>
+            <li role="none"><a href="/fr" class="lang-switcher__item" role="menuitem" lang="fr" hreflang="fr" data-lang-option="fr"><span class="lang-switcher__item-code">FR</span><span>Français</span></a></li>
+            <li role="none"><a href="/sw" class="lang-switcher__item" role="menuitem" lang="sw" hreflang="sw" data-lang-option="sw"><span class="lang-switcher__item-code">SW</span><span>Kiswahili</span></a></li>
+            <li role="none"><a href="/de" class="lang-switcher__item" role="menuitem" lang="de" hreflang="de" data-lang-option="de"><span class="lang-switcher__item-code">DE</span><span>Deutsch</span></a></li>
+            <li role="none"><a href="/it" class="lang-switcher__item" role="menuitem" lang="it" hreflang="it" data-lang-option="it"><span class="lang-switcher__item-code">IT</span><span>Italiano</span></a></li>
+          </ul>
+        </div>
         <a href="#join" class="btn btn--primary btn--sm" id="header-join-cta">
-          <span class="cta-label--desktop">Create Your Account</span>
-          <span class="cta-label--mobile">Join</span>
+          <span class="cta-label--desktop" data-i18n="nav.ctaCreate">Create Your Account</span>
+          <span class="cta-label--mobile" data-i18n="nav.ctaJoin">Join</span>
         </a>
         <button
           type="button"
           class="menu-toggle"
           id="menu-toggle"
           aria-label="Open navigation menu"
+          data-i18n-aria="meta.menuOpenAria"
           aria-expanded="false"
           aria-controls="mobile-drawer"
         >
@@ -286,18 +326,25 @@
 
   <!-- Mobile Full-Screen Drawer -->
   <div class="mobile-drawer" id="mobile-drawer" aria-hidden="true">
-    <nav aria-label="Mobile navigation">
+    <nav aria-label="Mobile navigation" data-i18n-aria="meta.mobileNavAria">
       <ul class="mobile-nav-list">
-        <li><a href="#origin" class="mobile-nav-link"><span class="mobile-nav-num">01</span>Origin Story</a></li>
-        <li><a href="#research" class="mobile-nav-link"><span class="mobile-nav-num">02</span>The Research</a></li>
-        <li><a href="#pillars" class="mobile-nav-link"><span class="mobile-nav-num">03</span>The Three Pillars</a></li>
-        <li><a href="#structure" class="mobile-nav-link"><span class="mobile-nav-num">04</span>Profit Split</a></li>
-        <li><a href="#implementation" class="mobile-nav-link"><span class="mobile-nav-num">05</span>Implementation</a></li>
-        <li><a href="#drivers" class="mobile-nav-link"><span class="mobile-nav-num">06</span>Social Drivers</a></li>
+        <li><a href="#origin" class="mobile-nav-link"><span class="mobile-nav-num">01</span><span data-i18n="nav.mobileOrigin">Origin Story</span></a></li>
+        <li><a href="#research" class="mobile-nav-link"><span class="mobile-nav-num">02</span><span data-i18n="nav.mobileResearch">The Research</span></a></li>
+        <li><a href="#pillars" class="mobile-nav-link"><span class="mobile-nav-num">03</span><span data-i18n="nav.mobilePillars">The Three Pillars</span></a></li>
+        <li><a href="#structure" class="mobile-nav-link"><span class="mobile-nav-num">04</span><span data-i18n="nav.mobileStructure">Profit Split</span></a></li>
+        <li><a href="#implementation" class="mobile-nav-link"><span class="mobile-nav-num">05</span><span data-i18n="nav.mobileImplementation">Implementation</span></a></li>
+        <li><a href="#drivers" class="mobile-nav-link"><span class="mobile-nav-num">06</span><span data-i18n="nav.mobileDrivers">Social Drivers</span></a></li>
       </ul>
     </nav>
-    <div>
-      <a href="#join" class="btn btn--primary btn--full mobile-nav-cta">Join the Movement</a>
+    <div class="mobile-drawer__bottom">
+      <div class="mobile-lang-bar" role="group" aria-label="Language" data-i18n-aria="meta.langLabel">
+        <a href="/" class="mobile-lang-link is-active" lang="en" hreflang="en" data-lang-option="en" aria-current="true">EN</a>
+        <a href="/fr" class="mobile-lang-link" lang="fr" hreflang="fr" data-lang-option="fr">FR</a>
+        <a href="/sw" class="mobile-lang-link" lang="sw" hreflang="sw" data-lang-option="sw">SW</a>
+        <a href="/de" class="mobile-lang-link" lang="de" hreflang="de" data-lang-option="de">DE</a>
+        <a href="/it" class="mobile-lang-link" lang="it" hreflang="it" data-lang-option="it">IT</a>
+      </div>
+      <a href="#join" class="btn btn--primary btn--full mobile-nav-cta" data-i18n="nav.mobileJoin">Join the Movement</a>
     </div>
   </div>
 
@@ -338,33 +385,33 @@
               </svg>
               <span class="hero-lockup__brand">#BUYBACKAFRICA</span>
             </div>
-            <p class="hero-lockup__tagline">THERE IS NO POLITICAL SOLUTION.</p>
+            <p class="hero-lockup__tagline" data-i18n="hero.tagline">THERE IS NO POLITICAL SOLUTION.</p>
           </div>
 
-          <h1 class="hero-headline reveal reveal-delay-1" id="hero-heading">
+          <h1 class="hero-headline reveal reveal-delay-1" id="hero-heading" data-i18n-html="hero.headlineHtml">
             Buy Back Africa.<br />
             End Systemic Poverty.
           </h1>
 
-          <p class="hero-subheadline reveal reveal-delay-2">
+          <p class="hero-subheadline reveal reveal-delay-2" data-i18n="hero.subheadline">
             The Countercyclical System — a movement that puts wealth directly into the hands of African communities, not foreign shareholders.
           </p>
 
           <div class="hero-actions reveal reveal-delay-3">
             <a href="#join" class="btn btn--primary" id="hero-primary-cta">
-              Join the Movement
+              <span data-i18n="hero.ctaPrimary">Join the Movement</span>
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
                 <line x1="5" y1="12" x2="19" y2="12"></line>
                 <polyline points="12 5 19 12 12 19"></polyline>
               </svg>
             </a>
-            <a href="#origin" class="btn btn--outline" id="hero-secondary-cta">Discover the System</a>
+            <a href="#origin" class="btn btn--outline" id="hero-secondary-cta" data-i18n="hero.ctaSecondary">Discover the System</a>
           </div>
 
           <div class="hero-footnote reveal reveal-delay-3">
-            <span class="hero-footnote__item"><span class="hero-footnote__dot" aria-hidden="true"></span>Founded by Abû Bakr Sy Faber</span>
-            <span class="hero-footnote__item"><span class="hero-footnote__dot" aria-hidden="true"></span>Ownership, Not Charity</span>
-            <span class="hero-footnote__item"><span class="hero-footnote__dot" aria-hidden="true"></span>12 Years in the Making</span>
+            <span class="hero-footnote__item"><span class="hero-footnote__dot" aria-hidden="true"></span><span data-i18n="hero.footFounder">Founded by Abû Bakr Sy Faber</span></span>
+            <span class="hero-footnote__item"><span class="hero-footnote__dot" aria-hidden="true"></span><span data-i18n="hero.footOwnership">Ownership, Not Charity</span></span>
+            <span class="hero-footnote__item"><span class="hero-footnote__dot" aria-hidden="true"></span><span data-i18n="hero.footYears">12 Years in the Making</span></span>
           </div>
         </div>
       </div>
@@ -381,20 +428,20 @@
         <header class="section-header reveal">
           <div class="section-meta">
             <span class="section-num" aria-hidden="true">01</span>
-            <span class="section-eyebrow">How It Came to Be</span>
+            <span class="section-eyebrow" data-i18n="origin.eyebrow">How It Came to Be</span>
           </div>
-          <h2 class="section-title" id="origin-heading">A Life's Work, Not a Charity</h2>
+          <h2 class="section-title" id="origin-heading" data-i18n="origin.title">A Life's Work, Not a Charity</h2>
         </header>
 
         <div class="origin-grid">
           <div class="origin-copy reveal">
-            <p>
+            <p data-i18n-html="origin.p1Html">
               The system is the life's work of <strong>Abû Bakr Sy Faber</strong> — founder of <strong>A-B-Sy FABER Consulting</strong>, and formerly known from his music-industry career as <strong>Joachim Deutschland</strong> and <strong>Johnnie Hoax</strong>. Since childhood in Europe, he felt a deep spiritual pull toward Africa. After that career, he was invited by a local chief to visit Ghana in 2014, planning to start a simple poultry farm.
             </p>
-            <p>
+            <p data-i18n="origin.p2">
               What he found changed everything: massive foreign companies extracting wealth from the land while children in farming villages went hungry.
             </p>
-            <blockquote class="manifesto-pull">
+            <blockquote class="manifesto-pull" data-i18n="origin.quote">
               He called it a &ldquo;war of defense&rdquo; for the people — abandoned his old life, and dedicated the next 12 years to building a system that fights systemic poverty at its roots.
             </blockquote>
           </div>
@@ -402,10 +449,11 @@
           <figure class="editorial-frame reveal reveal-delay-1">
             <div class="editorial-frame__media">
               <picture>
-                <source srcset="assets/images/origin-ghana-elders.webp" type="image/webp" />
+                <source srcset="/assets/images/origin-ghana-elders.webp" type="image/webp" />
                 <img
-                  src="assets/images/origin-ghana-elders.jpg"
+                  src="/assets/images/origin-ghana-elders.jpg"
                   alt="Community elders and local farmers gathered in thoughtful discussion in rural Ghana"
+                  data-i18n-alt="origin.imgAlt"
                   width="1100"
                   height="825"
                   loading="lazy"
@@ -414,35 +462,35 @@
               </picture>
             </div>
             <figcaption class="editorial-frame__caption">
-              <span>Ghana — Ground Zero</span>
-              <span>Self-Determination Over Aid</span>
+              <span data-i18n="origin.cap1">Ghana — Ground Zero</span>
+              <span data-i18n="origin.cap2">Self-Determination Over Aid</span>
             </figcaption>
           </figure>
         </div>
 
         <!-- Outlined Timeline -->
-        <div class="timeline reveal" aria-label="Movement timeline">
-          <p class="timeline__label">Chronology of the Countercyclical System</p>
+        <div class="timeline reveal" aria-label="Movement timeline" data-i18n-aria="origin.timelineAria">
+          <p class="timeline__label" data-i18n="origin.timelineLabel">Chronology of the Countercyclical System</p>
           <ol class="timeline-track">
             <li class="timeline-node">
               <span class="timeline-node__dot" aria-hidden="true"></span>
-              <h3 class="timeline-node__year">2014</h3>
-              <p class="timeline-node__desc">Invited by a local chief to visit Ghana, initially planning to start a simple poultry farm.</p>
+              <h3 class="timeline-node__year" data-i18n="origin.t1Year">2014</h3>
+              <p class="timeline-node__desc" data-i18n="origin.t1Desc">Invited by a local chief to visit Ghana, initially planning to start a simple poultry farm.</p>
             </li>
             <li class="timeline-node">
               <span class="timeline-node__dot" aria-hidden="true"></span>
-              <h3 class="timeline-node__year">2 Years</h3>
-              <p class="timeline-node__desc">Living physically inside rural villages across Ghana, listening directly to the people.</p>
+              <h3 class="timeline-node__year" data-i18n="origin.t2Year">2 Years</h3>
+              <p class="timeline-node__desc" data-i18n="origin.t2Desc">Living physically inside rural villages across Ghana, listening directly to the people.</p>
             </li>
             <li class="timeline-node">
               <span class="timeline-node__dot" aria-hidden="true"></span>
-              <h3 class="timeline-node__year">12 Years</h3>
-              <p class="timeline-node__desc">Dedicated work designing a countercyclical economic system built to defeat systemic poverty at its roots.</p>
+              <h3 class="timeline-node__year" data-i18n="origin.t3Year">12 Years</h3>
+              <p class="timeline-node__desc" data-i18n="origin.t3Desc">Dedicated work designing a countercyclical economic system built to defeat systemic poverty at its roots.</p>
             </li>
             <li class="timeline-node timeline-node--active">
               <span class="timeline-node__dot" aria-hidden="true"></span>
-              <h3 class="timeline-node__year">Today</h3>
-              <p class="timeline-node__desc">The #buybackafrica movement — putting local ownership and wealth permanently back into African hands.</p>
+              <h3 class="timeline-node__year" data-i18n="origin.t4Year">Today</h3>
+              <p class="timeline-node__desc" data-i18n="origin.t4Desc">The #buybackafrica movement — putting local ownership and wealth permanently back into African hands.</p>
             </li>
           </ol>
         </div>
@@ -455,9 +503,9 @@
         <header class="section-header reveal">
           <div class="section-meta">
             <span class="section-num" aria-hidden="true">02</span>
-            <span class="section-eyebrow">The Research</span>
+            <span class="section-eyebrow" data-i18n="research.eyebrow">The Research</span>
           </div>
-          <h2 class="section-title" id="research-heading">Ground Truth, Not Theory</h2>
+          <h2 class="section-title" id="research-heading" data-i18n="research.title">Ground Truth, Not Theory</h2>
         </header>
 
         <div class="research-grid">
@@ -470,8 +518,8 @@
               <circle cx="24" cy="18" r="2.2" />
               <line x1="6" y1="39" x2="42" y2="39" />
             </svg>
-            <h3 class="research-card__title">Living With the People</h3>
-            <p class="research-card__text">
+            <h3 class="research-card__title" data-i18n="research.c1Title">Living With the People</h3>
+            <p class="research-card__text" data-i18n="research.c1Text">
               Two years living physically in rural villages across 8 of Ghana's (then) 10 regions — living like locals, suffering malaria, and asking people what they truly needed.
             </p>
           </article>
@@ -485,8 +533,8 @@
               <line x1="11" y1="15" x2="37" y2="15" />
               <line x1="11" y1="33" x2="37" y2="33" />
             </svg>
-            <h3 class="research-card__title">Studying Wealth Creation</h3>
-            <p class="research-card__text">
+            <h3 class="research-card__title" data-i18n="research.c2Title">Studying Wealth Creation</h3>
+            <p class="research-card__text" data-i18n="research.c2Text">
               A full year studying how the modern world was built — global trade, private banking, and historical monopolies like John D. Rockefeller and the De Beers diamond cartel.
             </p>
           </article>
@@ -502,8 +550,8 @@
               <line x1="28" y1="16" x2="28" y2="40" />
               <line x1="35" y1="16" x2="35" y2="40" />
             </svg>
-            <h3 class="research-card__title">The German Model</h3>
-            <p class="research-card__text">
+            <h3 class="research-card__title" data-i18n="research.c3Title">The German Model</h3>
+            <p class="research-card__text" data-i18n="research.c3Text">
               Deep study of Germany's history — true wealth comes from building &ldquo;soft infrastructure&rdquo; and cities around industries, not extracting raw resources to sell overseas.
             </p>
           </article>
@@ -522,10 +570,10 @@
         <header class="section-header reveal">
           <div class="section-meta">
             <span class="section-num" aria-hidden="true">03</span>
-            <span class="section-eyebrow">The Three Pillars</span>
+            <span class="section-eyebrow" data-i18n="pillars.eyebrow">The Three Pillars</span>
           </div>
-          <h2 class="section-title" id="pillars-heading">Pillars That Break the Mold</h2>
-          <p class="section-lead">
+          <h2 class="section-title" id="pillars-heading" data-i18n="pillars.title">Pillars That Break the Mold</h2>
+          <p class="section-lead" data-i18n="pillars.lead">
             Practical Pan-Africanism built for lasting prosperity, economic freedom, and structural change — rooted in local ownership, not foreign aid.
           </p>
         </header>
@@ -533,24 +581,24 @@
         <div class="pillars-grid">
           <article class="pillar-card reveal">
             <span class="pillar-card__num" aria-hidden="true">01</span>
-            <h3 class="pillar-card__title">Soft Infrastructure Over Hard Infrastructure</h3>
-            <p class="pillar-card__body">
+            <h3 class="pillar-card__title" data-i18n="pillars.p1Title">Soft Infrastructure Over Hard Infrastructure</h3>
+            <p class="pillar-card__body" data-i18n="pillars.p1Body">
               Not just roads and power plants (expensive liabilities) — but systems that help people do business: delayed rent, pooled community capital, shared local farmland.
             </p>
           </article>
 
           <article class="pillar-card reveal reveal-delay-1">
             <span class="pillar-card__num" aria-hidden="true">02</span>
-            <h3 class="pillar-card__title">Direct Wealth — The &ldquo;Bleed Out&rdquo; Theory</h3>
-            <p class="pillar-card__body">
+            <h3 class="pillar-card__title" data-i18n="pillars.p2Title">Direct Wealth — The &ldquo;Bleed Out&rdquo; Theory</h3>
+            <p class="pillar-card__body" data-i18n="pillars.p2Body">
               Charity gives goods. This system gives actual money and profit directly to the workers at the bottom — and because it bleeds out into the community, it funds local businesses, housing, and schools.
             </p>
           </article>
 
           <article class="pillar-card reveal reveal-delay-2">
             <span class="pillar-card__num" aria-hidden="true">03</span>
-            <h3 class="pillar-card__title">Healing, Not Revenge</h3>
-            <p class="pillar-card__body">
+            <h3 class="pillar-card__title" data-i18n="pillars.p3Title">Healing, Not Revenge</h3>
+            <p class="pillar-card__body" data-i18n="pillars.p3Body">
               Building the future instead of chasing grievances with corrupt politicians or colonial history.
             </p>
           </article>
@@ -564,10 +612,10 @@
         <header class="section-header reveal">
           <div class="section-meta">
             <span class="section-num" aria-hidden="true">04</span>
-            <span class="section-eyebrow">The Business Structure</span>
+            <span class="section-eyebrow" data-i18n="structure.eyebrow">The Business Structure</span>
           </div>
-          <h2 class="section-title" id="structure-heading">Built-In Fairness: How Profits Are Split</h2>
-          <p class="section-lead">
+          <h2 class="section-title" id="structure-heading" data-i18n="structure.title">Built-In Fairness: How Profits Are Split</h2>
+          <p class="section-lead" data-i18n="structure.lead">
             Every enterprise inside the Countercyclical System distributes profit by design — turning workers, traditional landowners, and entire villages into permanent stakeholders.
           </p>
         </header>
@@ -581,6 +629,7 @@
                 viewBox="0 0 220 220"
                 role="img"
                 aria-label="Profit split donut chart: 50% Holding Company, 25% Workers in gold, 12.5% to 25% Local Chiefs, and 12.5% to 25% Community Development Fund"
+                data-i18n-aria="structure.chartAria"
               >
                 <!-- Circumference for r=86 is 2 * pi * 86 = 540.35 -->
                 <circle class="donut-track" cx="110" cy="110" r="86" />
@@ -591,6 +640,7 @@
                   data-key="holding"
                   data-pct="50%"
                   data-label="Holding Company"
+                  data-i18n-donut="structure.holdingLabel"
                   data-length="268.2"
                   data-offset="0"
                   cx="110"
@@ -601,6 +651,7 @@
                   stroke-dashoffset="0"
                   tabindex="0"
                   aria-label="50% Holding Company"
+                  data-i18n-aria="structure.holdingAria"
                 />
 
                 <!-- Segment 2: The Workers (25% = 135.09, offset -270.18) — SINGLE GOLD ACCENT -->
@@ -609,6 +660,7 @@
                   data-key="workers"
                   data-pct="25%"
                   data-label="The Workers"
+                  data-i18n-donut="structure.workersLabel"
                   data-gold="true"
                   data-length="133.1"
                   data-offset="-270.18"
@@ -620,6 +672,7 @@
                   stroke-dashoffset="-270.18"
                   tabindex="0"
                   aria-label="25% The Workers"
+                  data-i18n-aria="structure.workersAria"
                 />
 
                 <!-- Segment 3: Local Chiefs (12.5% baseline of 12.5%-25% = 67.54, offset -405.27) -->
@@ -628,6 +681,7 @@
                   data-key="chiefs"
                   data-pct="12.5%–25%"
                   data-label="Local Chiefs"
+                  data-i18n-donut="structure.chiefsLabel"
                   data-length="65.5"
                   data-offset="-405.27"
                   cx="110"
@@ -638,6 +692,7 @@
                   stroke-dashoffset="-405.27"
                   tabindex="0"
                   aria-label="12.5% to 25% Local Chiefs"
+                  data-i18n-aria="structure.chiefsAria"
                 />
 
                 <!-- Segment 4: Community Development Fund (12.5% baseline of 12.5%-25% = 67.54, offset -472.81) -->
@@ -646,6 +701,7 @@
                   data-key="community"
                   data-pct="12.5%–25%"
                   data-label="Community Fund"
+                  data-i18n-donut="structure.communityLabel"
                   data-length="65.5"
                   data-offset="-472.81"
                   cx="110"
@@ -656,16 +712,17 @@
                   stroke-dashoffset="-472.81"
                   tabindex="0"
                   aria-label="12.5% to 25% Community Development Fund"
+                  data-i18n-aria="structure.communityAria"
                 />
               </svg>
 
               <div class="donut-center" aria-live="polite">
                 <span class="donut-center__pct is-gold" id="donut-center-pct">25%</span>
-                <span class="donut-center__label" id="donut-center-label">The Workers</span>
+                <span class="donut-center__label" id="donut-center-label" data-i18n="structure.workersLabel">The Workers</span>
               </div>
             </div>
 
-            <p class="chart-note">
+            <p class="chart-note" data-i18n="structure.note">
               Hover or select any stake to inspect its role. Local Chiefs and the Community Development Fund each receive 12.5%–25% depending on the venture agreement.
             </p>
           </div>
@@ -675,10 +732,10 @@
             <button type="button" class="legend-item" data-target="holding">
               <span class="legend-swatch legend-swatch--holding" aria-hidden="true"></span>
               <div class="legend-head">
-                <span class="legend-title">Holding Company</span>
+                <span class="legend-title" data-i18n="structure.holdingTitle">Holding Company</span>
                 <span class="legend-pct">50%</span>
               </div>
-              <p class="legend-desc">
+              <p class="legend-desc" data-i18n="structure.holdingDesc">
                 Redistributed as private subsidies across all companies so every venture survives and cooperates as a team.
               </p>
             </button>
@@ -686,10 +743,10 @@
             <button type="button" class="legend-item legend-item--workers is-active" data-target="workers">
               <span class="legend-swatch legend-swatch--workers" aria-hidden="true"></span>
               <div class="legend-head">
-                <span class="legend-title">The Workers</span>
+                <span class="legend-title" data-i18n="structure.workersTitle">The Workers</span>
                 <span class="legend-pct">25%</span>
               </div>
-              <p class="legend-desc">
+              <p class="legend-desc" data-i18n="structure.workersDesc">
                 No flat survival wages. Workers are profit-sharing stakeholders, invested in the success of the business.
               </p>
             </button>
@@ -697,10 +754,10 @@
             <button type="button" class="legend-item" data-target="chiefs">
               <span class="legend-swatch legend-swatch--chiefs" aria-hidden="true"></span>
               <div class="legend-head">
-                <span class="legend-title">The Local Chiefs</span>
+                <span class="legend-title" data-i18n="structure.chiefsTitle">The Local Chiefs</span>
                 <span class="legend-pct">12.5%–25%</span>
               </div>
-              <p class="legend-desc">
+              <p class="legend-desc" data-i18n="structure.chiefsDesc">
                 Traditional landowners are respected partners with a direct cut.
               </p>
             </button>
@@ -708,10 +765,10 @@
             <button type="button" class="legend-item" data-target="community">
               <span class="legend-swatch legend-swatch--community" aria-hidden="true"></span>
               <div class="legend-head">
-                <span class="legend-title">Community Development Fund</span>
+                <span class="legend-title" data-i18n="structure.communityTitle">Community Development Fund</span>
                 <span class="legend-pct">12.5%–25%</span>
               </div>
-              <p class="legend-desc">
+              <p class="legend-desc" data-i18n="structure.communityDesc">
                 Builds what the community actually decides it needs — wells, fish ponds, public toilets.
               </p>
             </button>
@@ -721,16 +778,16 @@
         <!-- Two Company Types -->
         <div class="company-types reveal">
           <div class="company-type-box">
-            <span class="company-type-box__tag">Company Type 01</span>
-            <h3 class="company-type-box__title">Resource Companies</h3>
-            <p class="company-type-box__desc">
+            <span class="company-type-box__tag" data-i18n="structure.type1Tag">Company Type 01</span>
+            <h3 class="company-type-box__title" data-i18n="structure.type1Title">Resource Companies</h3>
+            <p class="company-type-box__desc" data-i18n="structure.type1Desc">
               Cocoa refining, gold mining — retaining high-value production locally instead of exporting raw wealth.
             </p>
           </div>
           <div class="company-type-box">
-            <span class="company-type-box__tag">Company Type 02</span>
-            <h3 class="company-type-box__title">Service Companies</h3>
-            <p class="company-type-box__desc">
+            <span class="company-type-box__tag" data-i18n="structure.type2Tag">Company Type 02</span>
+            <h3 class="company-type-box__title" data-i18n="structure.type2Title">Service Companies</h3>
+            <p class="company-type-box__desc" data-i18n="structure.type2Desc">
               Waste management, community services — essential local operations strengthened through Holding Company cooperation.
             </p>
           </div>
@@ -749,9 +806,9 @@
         <header class="section-header reveal">
           <div class="section-meta">
             <span class="section-num" aria-hidden="true">05</span>
-            <span class="section-eyebrow">Engagement &amp; Implementation</span>
+            <span class="section-eyebrow" data-i18n="impl.eyebrow">Engagement &amp; Implementation</span>
           </div>
-          <h2 class="section-title" id="implementation-heading">Supporting What Already Works</h2>
+          <h2 class="section-title" id="implementation-heading" data-i18n="impl.title">Supporting What Already Works</h2>
         </header>
 
         <div class="impl-stack">
@@ -764,18 +821,19 @@
                 <path d="M18 19C20 20 22 21 24 21C26 21 28 20 30 19" />
                 <path d="M17 28C20 29 22 30 24 30C26 30 28 29 31 28" />
               </svg>
-              <h3 class="impl-row__title">Existing Skills</h3>
-              <p class="impl-row__text">
+              <h3 class="impl-row__title" data-i18n="impl.r1Title">Existing Skills</h3>
+              <p class="impl-row__text" data-i18n="impl.r1Text">
                 If a village farms cocoa, help them build a local refinery — sell finished chocolate, not cheap raw beans.
               </p>
             </div>
             <figure class="editorial-frame impl-row__media">
               <div class="editorial-frame__media">
                 <picture>
-                  <source srcset="assets/images/cocoa-local-refinery.webp" type="image/webp" />
+                  <source srcset="/assets/images/cocoa-local-refinery.webp" type="image/webp" />
                   <img
-                    src="assets/images/cocoa-local-refinery.jpg"
+                    src="/assets/images/cocoa-local-refinery.jpg"
                     alt="West African artisans and engineers refining roasted cocoa into finished chocolate inside a local workshop"
+                    data-i18n-alt="impl.r1Alt"
                     width="1100"
                     height="618"
                     loading="lazy"
@@ -784,8 +842,8 @@
                 </picture>
               </div>
               <figcaption class="editorial-frame__caption">
-                <span>Local Value Addition</span>
-                <span>Finished Chocolate, Not Raw Exports</span>
+                <span data-i18n="impl.r1Cap1">Local Value Addition</span>
+                <span data-i18n="impl.r1Cap2">Finished Chocolate, Not Raw Exports</span>
               </figcaption>
             </figure>
           </article>
@@ -801,18 +859,19 @@
                 <line x1="36" y1="10" x2="33" y2="13" />
                 <line x1="12" y1="10" x2="15" y2="13" />
               </svg>
-              <h3 class="impl-row__title">Gold as the Driver</h3>
-              <p class="impl-row__text">
+              <h3 class="impl-row__title" data-i18n="impl.r2Title">Gold as the Driver</h3>
+              <p class="impl-row__text" data-i18n="impl.r2Text">
                 Gold is direct money. Small-scale miners gain instant financial power — no foreign processing factories required.
               </p>
             </div>
             <figure class="editorial-frame impl-row__media">
               <div class="editorial-frame__media editorial-frame__media--duotone-gold">
                 <picture>
-                  <source srcset="assets/images/artisan-gold-dignity.webp" type="image/webp" />
+                  <source srcset="/assets/images/artisan-gold-dignity.webp" type="image/webp" />
                   <img
-                    src="assets/images/artisan-gold-dignity.jpg"
+                    src="/assets/images/artisan-gold-dignity.jpg"
                     alt="Small-scale African artisan miner inspecting raw gold dust in a panning dish with precision and pride"
+                    data-i18n-alt="impl.r2Alt"
                     width="1100"
                     height="618"
                     loading="lazy"
@@ -821,8 +880,8 @@
                 </picture>
               </div>
               <figcaption class="editorial-frame__caption">
-                <span>Direct Financial Power</span>
-                <span>Zero Foreign Intermediaries</span>
+                <span data-i18n="impl.r2Cap1">Direct Financial Power</span>
+                <span data-i18n="impl.r2Cap2">Zero Foreign Intermediaries</span>
               </figcaption>
             </figure>
           </article>
@@ -830,9 +889,9 @@
           <!-- Row 3: Monumental 70% Gold Feature — The Cashew Secret Weapon (CNSL) -->
           <article class="cnsl-feature reveal" aria-labelledby="cnsl-heading">
             <div class="cnsl-stat">
-              <span class="cnsl-stat__prefix">Up to</span>
+              <span class="cnsl-stat__prefix" data-i18n="impl.cnslPrefix">Up to</span>
               <span class="cnsl-stat__number" data-count-to="70" data-suffix="%">70%</span>
-              <span class="cnsl-stat__label">Fuel &amp; Transport Cost Reduction</span>
+              <span class="cnsl-stat__label" data-i18n="impl.cnslLabel">Fuel &amp; Transport Cost Reduction</span>
             </div>
 
             <div class="cnsl-body">
@@ -840,10 +899,10 @@
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
                   <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z" />
                 </svg>
-                The Cashew Secret Weapon — CNSL
+                <span data-i18n="impl.cnslEyebrow">The Cashew Secret Weapon — CNSL</span>
               </span>
-              <h3 class="cnsl-body__title" id="cnsl-heading">Local Energy Independence From Cashew Shells</h3>
-              <p class="cnsl-body__text">
+              <h3 class="cnsl-body__title" id="cnsl-heading" data-i18n="impl.cnslTitle">Local Energy Independence From Cashew Shells</h3>
+              <p class="cnsl-body__text" data-i18n-html="impl.cnslTextHtml">
                 Cashew Nutshell Liquid can be refined as a direct diesel substitute, cutting local fuel and transport costs by <strong>up to 70%</strong> and keeping that money in the community.
               </p>
             </div>
@@ -858,20 +917,20 @@
         <header class="section-header reveal">
           <div class="section-meta">
             <span class="section-num" aria-hidden="true">06</span>
-            <span class="section-eyebrow">The Social Drivers</span>
+            <span class="section-eyebrow" data-i18n="drivers.eyebrow">The Social Drivers</span>
           </div>
-          <h2 class="section-title" id="drivers-heading">Why the Money Stays and Grows</h2>
+          <h2 class="section-title" id="drivers-heading" data-i18n="drivers.title">Why the Money Stays and Grows</h2>
         </header>
 
         <!-- Monumental Outlined $800 Stat Banner -->
         <div class="threshold-banner reveal">
           <div class="threshold-stat">
             <span class="threshold-stat__num" data-count-to="800" data-prefix="$">$800</span>
-            <span class="threshold-stat__range">$800–$1,500 Self-Sufficiency Threshold</span>
+            <span class="threshold-stat__range" data-i18n="drivers.statRange">$800–$1,500 Self-Sufficiency Threshold</span>
           </div>
           <div class="threshold-copy">
-            <h3 class="threshold-copy__title">The $800 Threshold</h3>
-            <p class="threshold-copy__text">
+            <h3 class="threshold-copy__title" data-i18n="drivers.thresholdTitle">The $800 Threshold</h3>
+            <p class="threshold-copy__text" data-i18n-html="drivers.thresholdTextHtml">
               In Africa, roughly $800–$1,500 makes a person self-sufficient — but tight-knit families mean savings get drained by emergencies at $20. Pushing large profits directly into villages means enough people cross the threshold <strong>at the same time</strong> to ignite a booming local economy.
             </p>
           </div>
@@ -887,8 +946,8 @@
               <path d="M5 39V34C5 30.7 7.7 28 11 28C12.8 28 14.3 28.7 15.4 29.8" />
               <path d="M43 39V34C43 30.7 40.3 28 37 28C35.2 28 33.7 28.7 32.6 29.8" />
             </svg>
-            <h3 class="driver-card__title">The Intact Social Fabric</h3>
-            <p class="driver-card__text">
+            <h3 class="driver-card__title" data-i18n="drivers.d1Title">The Intact Social Fabric</h3>
+            <p class="driver-card__text" data-i18n="drivers.d1Text">
               Community, family, and respect for elders remain strong — money placed into a village is cared for and multiplied by the people themselves.
             </p>
           </article>
@@ -901,8 +960,8 @@
               <line x1="4" y1="40" x2="44" y2="40" />
               <polyline points="9,18 19,12 29,14 39,6" />
             </svg>
-            <h3 class="driver-card__title">Changing the Surroundings</h3>
-            <p class="driver-card__text">
+            <h3 class="driver-card__title" data-i18n="drivers.d2Title">Changing the Surroundings</h3>
+            <p class="driver-card__text" data-i18n="drivers.d2Text">
               Don't lecture people to change their mindset. Change their economic surroundings — real jobs, fair pay, local industries — and mindset follows.
             </p>
           </article>
@@ -923,52 +982,52 @@
           <div class="join-pitch reveal">
             <div class="section-meta">
               <span class="section-num" aria-hidden="true">07</span>
-              <span class="section-eyebrow">Member Accounts · Open to All</span>
+              <span class="section-eyebrow" data-i18n="join.eyebrow">Member Accounts · Open to All</span>
             </div>
-            <h2 class="section-title" id="join-heading">Be Part of the Buyback</h2>
-            <p class="section-lead">
+            <h2 class="section-title" id="join-heading" data-i18n="join.title">Be Part of the Buyback</h2>
+            <p class="section-lead" data-i18n-html="join.leadHtml">
               Accounts are open to people of all ethnic backgrounds worldwide who share one conviction: <strong>for anyone to be free anywhere, Africa must be defended.</strong> Confirm your email address to activate your account and submit practical, non-political proposals for what should be improved, better implemented, built, or done in Africa to bring prosperity directly to the people.
             </p>
 
-            <ul class="join-benefits" aria-label="Member benefits">
+            <ul class="join-benefits" aria-label="Member benefits" data-i18n-aria="join.benefitsAria">
               <li class="join-benefit">
                 <svg class="join-benefit__icon" viewBox="0 0 24 24" aria-hidden="true">
                   <polyline points="20 6 9 17 4 12" />
                 </svg>
-                <span>Open to all people of all ethnic backgrounds worldwide united in defending Africa</span>
+                <span data-i18n="join.b1">Open to all people of all ethnic backgrounds worldwide united in defending Africa</span>
               </li>
               <li class="join-benefit">
                 <svg class="join-benefit__icon" viewBox="0 0 24 24" aria-hidden="true">
                   <polyline points="20 6 9 17 4 12" />
                 </svg>
-                <span>Submit practical proposals for what should be improved, better implemented, built, or done in Africa</span>
+                <span data-i18n="join.b2">Submit practical proposals for what should be improved, better implemented, built, or done in Africa</span>
               </li>
               <li class="join-benefit">
                 <svg class="join-benefit__icon" viewBox="0 0 24 24" aria-hidden="true">
                   <polyline points="20 6 9 17 4 12" />
                 </svg>
-                <span>Email-verified member account — every voice and proposal comes from a real person</span>
+                <span data-i18n="join.b3">Email-verified member account — every voice and proposal comes from a real person</span>
               </li>
               <li class="join-benefit">
                 <svg class="join-benefit__icon" viewBox="0 0 24 24" aria-hidden="true">
                   <polyline points="20 6 9 17 4 12" />
                 </svg>
-                <span>Exclusive progress reports on the movement &amp; early event invitations</span>
+                <span data-i18n="join.b4">Exclusive progress reports on the movement &amp; early event invitations</span>
               </li>
               <li class="join-benefit">
                 <svg class="join-benefit__icon" viewBox="0 0 24 24" aria-hidden="true">
                   <polyline points="20 6 9 17 4 12" />
                 </svg>
-                <span>Strictly non-political — focused solely on direct economic prosperity for the people</span>
+                <span data-i18n="join.b5">Strictly non-political — focused solely on direct economic prosperity for the people</span>
               </li>
             </ul>
           </div>
 
           <div class="join-form-panel reveal reveal-delay-1">
-            <p class="join-manifesto-line">For anyone to be free anywhere, Africa must be defended.</p>
+            <p class="join-manifesto-line" data-i18n="join.manifesto">For anyone to be free anywhere, Africa must be defended.</p>
 
             <!-- Account Auth Mode Tabs -->
-            <div class="account-tabs" role="tablist" aria-label="Account access">
+            <div class="account-tabs" role="tablist" aria-label="Account access" data-i18n-aria="join.tabsAria">
               <button
                 type="button"
                 class="account-tab is-active"
@@ -977,6 +1036,7 @@
                 aria-selected="true"
                 aria-controls="panel-register"
                 data-auth-tab="register"
+                data-i18n="join.tabRegister"
               >
                 Create Account
               </button>
@@ -988,6 +1048,7 @@
                 aria-selected="false"
                 aria-controls="panel-login"
                 data-auth-tab="login"
+                data-i18n="join.tabLogin"
               >
                 Sign In
               </button>
@@ -999,6 +1060,7 @@
                 aria-selected="false"
                 aria-controls="panel-verify"
                 data-auth-tab="verify"
+                data-i18n="join.tabVerify"
               >
                 Confirm Email
               </button>
@@ -1011,7 +1073,7 @@
             <div class="auth-panel is-active" id="panel-register" role="tabpanel" aria-labelledby="tab-register">
               <form class="signup-form" id="join-form" novalidate>
                 <div class="form-field">
-                  <label class="form-label" for="signup-name">Full Name</label>
+                  <label class="form-label" for="signup-name" data-i18n="auth.fullName">Full Name</label>
                   <input
                     class="form-input"
                     type="text"
@@ -1019,13 +1081,14 @@
                     name="fullName"
                     autocomplete="name"
                     placeholder="Enter your full name"
+                    data-i18n-placeholder="auth.fullNamePh"
                     required
                   />
                   <span class="form-error" id="error-name" role="alert"></span>
                 </div>
 
                 <div class="form-field">
-                  <label class="form-label" for="signup-email">Email Address <span class="form-label__note">(Confirmation Required)</span></label>
+                  <label class="form-label" for="signup-email"><span data-i18n="auth.email">Email Address</span> <span class="form-label__note" data-i18n="auth.emailNote">(Confirmation Required)</span></label>
                   <input
                     class="form-input"
                     type="email"
@@ -1033,13 +1096,14 @@
                     name="email"
                     autocomplete="email"
                     placeholder="you@example.com"
+                    data-i18n-placeholder="auth.emailPh"
                     required
                   />
                   <span class="form-error" id="error-email" role="alert"></span>
                 </div>
 
                 <div class="form-field">
-                  <label class="form-label" for="signup-password">Password <span class="form-label__note">(Min. 8 Characters)</span></label>
+                  <label class="form-label" for="signup-password"><span data-i18n="auth.password">Password</span> <span class="form-label__note" data-i18n="auth.passwordNote">(Min. 8 Characters)</span></label>
                   <div class="input-password-wrap">
                     <input
                       class="form-input"
@@ -1048,6 +1112,7 @@
                       name="password"
                       autocomplete="new-password"
                       placeholder="Create a secure password"
+                      data-i18n-placeholder="auth.passwordPh"
                       minlength="8"
                       required
                     />
@@ -1056,6 +1121,8 @@
                       class="password-toggle"
                       data-toggle-password="signup-password"
                       aria-label="Show password"
+                      data-i18n-aria="auth.showPwAria"
+                      data-i18n="auth.showPw"
                     >
                       Show
                     </button>
@@ -1064,213 +1131,213 @@
                 </div>
 
                 <div class="form-field">
-                  <label class="form-label" for="signup-country">Country / Location</label>
+                  <label class="form-label" for="signup-country" data-i18n="auth.country">Country / Location</label>
                   <select class="form-select" id="signup-country" name="country" required>
-                    <option value="" disabled selected>Select your country</option>
-                    <option value="Afghanistan">Afghanistan</option>
-                    <option value="Albania">Albania</option>
-                    <option value="Algeria">Algeria</option>
-                    <option value="Andorra">Andorra</option>
-                    <option value="Angola">Angola</option>
-                    <option value="Antigua and Barbuda">Antigua and Barbuda</option>
-                    <option value="Argentina">Argentina</option>
-                    <option value="Armenia">Armenia</option>
-                    <option value="Australia">Australia</option>
-                    <option value="Austria">Austria</option>
-                    <option value="Azerbaijan">Azerbaijan</option>
-                    <option value="Bahamas">Bahamas</option>
-                    <option value="Bahrain">Bahrain</option>
-                    <option value="Bangladesh">Bangladesh</option>
-                    <option value="Barbados">Barbados</option>
-                    <option value="Belarus">Belarus</option>
-                    <option value="Belgium">Belgium</option>
-                    <option value="Belize">Belize</option>
-                    <option value="Benin">Benin</option>
-                    <option value="Bhutan">Bhutan</option>
-                    <option value="Bolivia">Bolivia</option>
-                    <option value="Bosnia and Herzegovina">Bosnia and Herzegovina</option>
-                    <option value="Botswana">Botswana</option>
-                    <option value="Brazil">Brazil</option>
-                    <option value="Brunei">Brunei</option>
-                    <option value="Bulgaria">Bulgaria</option>
-                    <option value="Burkina Faso">Burkina Faso</option>
-                    <option value="Burundi">Burundi</option>
-                    <option value="Cabo Verde">Cabo Verde</option>
-                    <option value="Cambodia">Cambodia</option>
-                    <option value="Cameroon">Cameroon</option>
-                    <option value="Canada">Canada</option>
-                    <option value="Central African Republic">Central African Republic</option>
-                    <option value="Chad">Chad</option>
-                    <option value="Chile">Chile</option>
-                    <option value="China">China</option>
-                    <option value="Colombia">Colombia</option>
-                    <option value="Comoros">Comoros</option>
-                    <option value="Congo (Republic)">Congo (Republic)</option>
-                    <option value="Congo (DRC)">Congo (Democratic Republic)</option>
-                    <option value="Costa Rica">Costa Rica</option>
-                    <option value="Côte d'Ivoire">Côte d'Ivoire</option>
-                    <option value="Croatia">Croatia</option>
-                    <option value="Cuba">Cuba</option>
-                    <option value="Cyprus">Cyprus</option>
-                    <option value="Czech Republic">Czech Republic</option>
-                    <option value="Denmark">Denmark</option>
-                    <option value="Djibouti">Djibouti</option>
-                    <option value="Dominica">Dominica</option>
-                    <option value="Dominican Republic">Dominican Republic</option>
-                    <option value="Ecuador">Ecuador</option>
-                    <option value="Egypt">Egypt</option>
-                    <option value="El Salvador">El Salvador</option>
-                    <option value="Equatorial Guinea">Equatorial Guinea</option>
-                    <option value="Eritrea">Eritrea</option>
-                    <option value="Estonia">Estonia</option>
-                    <option value="Eswatini">Eswatini</option>
-                    <option value="Ethiopia">Ethiopia</option>
-                    <option value="Fiji">Fiji</option>
-                    <option value="Finland">Finland</option>
-                    <option value="France">France</option>
-                    <option value="Gabon">Gabon</option>
-                    <option value="Gambia">Gambia</option>
-                    <option value="Georgia">Georgia</option>
-                    <option value="Germany">Germany</option>
-                    <option value="Ghana">Ghana</option>
-                    <option value="Greece">Greece</option>
-                    <option value="Grenada">Grenada</option>
-                    <option value="Guatemala">Guatemala</option>
-                    <option value="Guinea">Guinea</option>
-                    <option value="Guinea-Bissau">Guinea-Bissau</option>
-                    <option value="Guyana">Guyana</option>
-                    <option value="Haiti">Haiti</option>
-                    <option value="Honduras">Honduras</option>
-                    <option value="Hungary">Hungary</option>
-                    <option value="Iceland">Iceland</option>
-                    <option value="India">India</option>
-                    <option value="Indonesia">Indonesia</option>
-                    <option value="Iran">Iran</option>
-                    <option value="Iraq">Iraq</option>
-                    <option value="Ireland">Ireland</option>
-                    <option value="Israel">Israel</option>
-                    <option value="Italy">Italy</option>
-                    <option value="Jamaica">Jamaica</option>
-                    <option value="Japan">Japan</option>
-                    <option value="Jordan">Jordan</option>
-                    <option value="Kazakhstan">Kazakhstan</option>
-                    <option value="Kenya">Kenya</option>
-                    <option value="Kiribati">Kiribati</option>
-                    <option value="Kuwait">Kuwait</option>
-                    <option value="Kyrgyzstan">Kyrgyzstan</option>
-                    <option value="Laos">Laos</option>
-                    <option value="Latvia">Latvia</option>
-                    <option value="Lebanon">Lebanon</option>
-                    <option value="Lesotho">Lesotho</option>
-                    <option value="Liberia">Liberia</option>
-                    <option value="Libya">Libya</option>
-                    <option value="Liechtenstein">Liechtenstein</option>
-                    <option value="Lithuania">Lithuania</option>
-                    <option value="Luxembourg">Luxembourg</option>
-                    <option value="Madagascar">Madagascar</option>
-                    <option value="Malawi">Malawi</option>
-                    <option value="Malaysia">Malaysia</option>
-                    <option value="Maldives">Maldives</option>
-                    <option value="Mali">Mali</option>
-                    <option value="Malta">Malta</option>
-                    <option value="Marshall Islands">Marshall Islands</option>
-                    <option value="Mauritania">Mauritania</option>
-                    <option value="Mauritius">Mauritius</option>
-                    <option value="Mexico">Mexico</option>
-                    <option value="Micronesia">Micronesia</option>
-                    <option value="Moldova">Moldova</option>
-                    <option value="Monaco">Monaco</option>
-                    <option value="Mongolia">Mongolia</option>
-                    <option value="Montenegro">Montenegro</option>
-                    <option value="Morocco">Morocco</option>
-                    <option value="Mozambique">Mozambique</option>
-                    <option value="Myanmar">Myanmar</option>
-                    <option value="Namibia">Namibia</option>
-                    <option value="Nauru">Nauru</option>
-                    <option value="Nepal">Nepal</option>
-                    <option value="Netherlands">Netherlands</option>
-                    <option value="New Zealand">New Zealand</option>
-                    <option value="Nicaragua">Nicaragua</option>
-                    <option value="Niger">Niger</option>
-                    <option value="Nigeria">Nigeria</option>
-                    <option value="North Korea">North Korea</option>
-                    <option value="North Macedonia">North Macedonia</option>
-                    <option value="Norway">Norway</option>
-                    <option value="Oman">Oman</option>
-                    <option value="Pakistan">Pakistan</option>
-                    <option value="Palau">Palau</option>
-                    <option value="Palestine">Palestine</option>
-                    <option value="Panama">Panama</option>
-                    <option value="Papua New Guinea">Papua New Guinea</option>
-                    <option value="Paraguay">Paraguay</option>
-                    <option value="Peru">Peru</option>
-                    <option value="Philippines">Philippines</option>
-                    <option value="Poland">Poland</option>
-                    <option value="Portugal">Portugal</option>
-                    <option value="Qatar">Qatar</option>
-                    <option value="Romania">Romania</option>
-                    <option value="Russia">Russia</option>
-                    <option value="Rwanda">Rwanda</option>
-                    <option value="Saint Kitts and Nevis">Saint Kitts and Nevis</option>
-                    <option value="Saint Lucia">Saint Lucia</option>
-                    <option value="Saint Vincent and the Grenadines">Saint Vincent and the Grenadines</option>
-                    <option value="Samoa">Samoa</option>
-                    <option value="San Marino">San Marino</option>
-                    <option value="São Tomé and Príncipe">São Tomé and Príncipe</option>
-                    <option value="Saudi Arabia">Saudi Arabia</option>
-                    <option value="Senegal">Senegal</option>
-                    <option value="Serbia">Serbia</option>
-                    <option value="Seychelles">Seychelles</option>
-                    <option value="Sierra Leone">Sierra Leone</option>
-                    <option value="Singapore">Singapore</option>
-                    <option value="Slovakia">Slovakia</option>
-                    <option value="Slovenia">Slovenia</option>
-                    <option value="Solomon Islands">Solomon Islands</option>
-                    <option value="Somalia">Somalia</option>
-                    <option value="South Africa">South Africa</option>
-                    <option value="South Korea">South Korea</option>
-                    <option value="South Sudan">South Sudan</option>
-                    <option value="Spain">Spain</option>
-                    <option value="Sri Lanka">Sri Lanka</option>
-                    <option value="Sudan">Sudan</option>
-                    <option value="Suriname">Suriname</option>
-                    <option value="Sweden">Sweden</option>
-                    <option value="Switzerland">Switzerland</option>
-                    <option value="Syria">Syria</option>
-                    <option value="Taiwan">Taiwan</option>
-                    <option value="Tajikistan">Tajikistan</option>
-                    <option value="Tanzania">Tanzania</option>
-                    <option value="Thailand">Thailand</option>
-                    <option value="Timor-Leste">Timor-Leste</option>
-                    <option value="Togo">Togo</option>
-                    <option value="Tonga">Tonga</option>
-                    <option value="Trinidad and Tobago">Trinidad and Tobago</option>
-                    <option value="Tunisia">Tunisia</option>
-                    <option value="Turkey">Turkey</option>
-                    <option value="Turkmenistan">Turkmenistan</option>
-                    <option value="Tuvalu">Tuvalu</option>
-                    <option value="Uganda">Uganda</option>
-                    <option value="Ukraine">Ukraine</option>
-                    <option value="United Arab Emirates">United Arab Emirates</option>
-                    <option value="United Kingdom">United Kingdom</option>
-                    <option value="United States">United States</option>
-                    <option value="Uruguay">Uruguay</option>
-                    <option value="Uzbekistan">Uzbekistan</option>
-                    <option value="Vanuatu">Vanuatu</option>
-                    <option value="Vatican City">Vatican City</option>
-                    <option value="Venezuela">Venezuela</option>
-                    <option value="Vietnam">Vietnam</option>
-                    <option value="Yemen">Yemen</option>
-                    <option value="Zambia">Zambia</option>
-                    <option value="Zimbabwe">Zimbabwe</option>
-                    <option value="Other / Global">Other / Prefer not to specify</option>
+                    <option value="" disabled selected data-i18n="auth.countryPh">Select your country</option>
+                    <option value="Afghanistan" data-iso="AF">Afghanistan</option>
+                    <option value="Albania" data-iso="AL">Albania</option>
+                    <option value="Algeria" data-iso="DZ">Algeria</option>
+                    <option value="Andorra" data-iso="AD">Andorra</option>
+                    <option value="Angola" data-iso="AO">Angola</option>
+                    <option value="Antigua and Barbuda" data-iso="AG">Antigua and Barbuda</option>
+                    <option value="Argentina" data-iso="AR">Argentina</option>
+                    <option value="Armenia" data-iso="AM">Armenia</option>
+                    <option value="Australia" data-iso="AU">Australia</option>
+                    <option value="Austria" data-iso="AT">Austria</option>
+                    <option value="Azerbaijan" data-iso="AZ">Azerbaijan</option>
+                    <option value="Bahamas" data-iso="BS">Bahamas</option>
+                    <option value="Bahrain" data-iso="BH">Bahrain</option>
+                    <option value="Bangladesh" data-iso="BD">Bangladesh</option>
+                    <option value="Barbados" data-iso="BB">Barbados</option>
+                    <option value="Belarus" data-iso="BY">Belarus</option>
+                    <option value="Belgium" data-iso="BE">Belgium</option>
+                    <option value="Belize" data-iso="BZ">Belize</option>
+                    <option value="Benin" data-iso="DY">Benin</option>
+                    <option value="Bhutan" data-iso="BT">Bhutan</option>
+                    <option value="Bolivia" data-iso="BO">Bolivia</option>
+                    <option value="Bosnia and Herzegovina" data-iso="BA">Bosnia and Herzegovina</option>
+                    <option value="Botswana" data-iso="BW">Botswana</option>
+                    <option value="Brazil" data-iso="BR">Brazil</option>
+                    <option value="Brunei" data-iso="BN">Brunei</option>
+                    <option value="Bulgaria" data-iso="BG">Bulgaria</option>
+                    <option value="Burkina Faso" data-iso="HV">Burkina Faso</option>
+                    <option value="Burundi" data-iso="BI">Burundi</option>
+                    <option value="Cabo Verde" data-iso="CV">Cabo Verde</option>
+                    <option value="Cambodia" data-iso="KH">Cambodia</option>
+                    <option value="Cameroon" data-iso="CM">Cameroon</option>
+                    <option value="Canada" data-iso="CA">Canada</option>
+                    <option value="Central African Republic" data-iso="CF">Central African Republic</option>
+                    <option value="Chad" data-iso="TD">Chad</option>
+                    <option value="Chile" data-iso="CL">Chile</option>
+                    <option value="China" data-iso="CN">China</option>
+                    <option value="Colombia" data-iso="CO">Colombia</option>
+                    <option value="Comoros" data-iso="KM">Comoros</option>
+                    <option value="Congo (Republic)" data-iso="CG">Congo (Republic)</option>
+                    <option value="Congo (DRC)" data-iso="CD">Congo (Democratic Republic)</option>
+                    <option value="Costa Rica" data-iso="CR">Costa Rica</option>
+                    <option value="Côte d'Ivoire" data-iso="CI">Côte d'Ivoire</option>
+                    <option value="Croatia" data-iso="HR">Croatia</option>
+                    <option value="Cuba" data-iso="CU">Cuba</option>
+                    <option value="Cyprus" data-iso="CY">Cyprus</option>
+                    <option value="Czech Republic" data-iso="CZ">Czech Republic</option>
+                    <option value="Denmark" data-iso="DK">Denmark</option>
+                    <option value="Djibouti" data-iso="DJ">Djibouti</option>
+                    <option value="Dominica" data-iso="DM">Dominica</option>
+                    <option value="Dominican Republic" data-iso="DO">Dominican Republic</option>
+                    <option value="Ecuador" data-iso="EC">Ecuador</option>
+                    <option value="Egypt" data-iso="EG">Egypt</option>
+                    <option value="El Salvador" data-iso="SV">El Salvador</option>
+                    <option value="Equatorial Guinea" data-iso="GQ">Equatorial Guinea</option>
+                    <option value="Eritrea" data-iso="ER">Eritrea</option>
+                    <option value="Estonia" data-iso="EE">Estonia</option>
+                    <option value="Eswatini" data-iso="SZ">Eswatini</option>
+                    <option value="Ethiopia" data-iso="ET">Ethiopia</option>
+                    <option value="Fiji" data-iso="FJ">Fiji</option>
+                    <option value="Finland" data-iso="FI">Finland</option>
+                    <option value="France" data-iso="FX">France</option>
+                    <option value="Gabon" data-iso="GA">Gabon</option>
+                    <option value="Gambia" data-iso="GM">Gambia</option>
+                    <option value="Georgia" data-iso="GE">Georgia</option>
+                    <option value="Germany" data-iso="DE">Germany</option>
+                    <option value="Ghana" data-iso="GH">Ghana</option>
+                    <option value="Greece" data-iso="GR">Greece</option>
+                    <option value="Grenada" data-iso="GD">Grenada</option>
+                    <option value="Guatemala" data-iso="GT">Guatemala</option>
+                    <option value="Guinea" data-iso="GN">Guinea</option>
+                    <option value="Guinea-Bissau" data-iso="GW">Guinea-Bissau</option>
+                    <option value="Guyana" data-iso="GY">Guyana</option>
+                    <option value="Haiti" data-iso="HT">Haiti</option>
+                    <option value="Honduras" data-iso="HN">Honduras</option>
+                    <option value="Hungary" data-iso="HU">Hungary</option>
+                    <option value="Iceland" data-iso="IS">Iceland</option>
+                    <option value="India" data-iso="IN">India</option>
+                    <option value="Indonesia" data-iso="ID">Indonesia</option>
+                    <option value="Iran" data-iso="IR">Iran</option>
+                    <option value="Iraq" data-iso="IQ">Iraq</option>
+                    <option value="Ireland" data-iso="IE">Ireland</option>
+                    <option value="Israel" data-iso="IL">Israel</option>
+                    <option value="Italy" data-iso="IT">Italy</option>
+                    <option value="Jamaica" data-iso="JM">Jamaica</option>
+                    <option value="Japan" data-iso="JP">Japan</option>
+                    <option value="Jordan" data-iso="JO">Jordan</option>
+                    <option value="Kazakhstan" data-iso="KZ">Kazakhstan</option>
+                    <option value="Kenya" data-iso="KE">Kenya</option>
+                    <option value="Kiribati" data-iso="KI">Kiribati</option>
+                    <option value="Kuwait" data-iso="KW">Kuwait</option>
+                    <option value="Kyrgyzstan" data-iso="KG">Kyrgyzstan</option>
+                    <option value="Laos" data-iso="LA">Laos</option>
+                    <option value="Latvia" data-iso="LV">Latvia</option>
+                    <option value="Lebanon" data-iso="LB">Lebanon</option>
+                    <option value="Lesotho" data-iso="LS">Lesotho</option>
+                    <option value="Liberia" data-iso="LR">Liberia</option>
+                    <option value="Libya" data-iso="LY">Libya</option>
+                    <option value="Liechtenstein" data-iso="LI">Liechtenstein</option>
+                    <option value="Lithuania" data-iso="LT">Lithuania</option>
+                    <option value="Luxembourg" data-iso="LU">Luxembourg</option>
+                    <option value="Madagascar" data-iso="MG">Madagascar</option>
+                    <option value="Malawi" data-iso="MW">Malawi</option>
+                    <option value="Malaysia" data-iso="MY">Malaysia</option>
+                    <option value="Maldives" data-iso="MV">Maldives</option>
+                    <option value="Mali" data-iso="ML">Mali</option>
+                    <option value="Malta" data-iso="MT">Malta</option>
+                    <option value="Marshall Islands" data-iso="MH">Marshall Islands</option>
+                    <option value="Mauritania" data-iso="MR">Mauritania</option>
+                    <option value="Mauritius" data-iso="MU">Mauritius</option>
+                    <option value="Mexico" data-iso="MX">Mexico</option>
+                    <option value="Micronesia" data-iso="FM">Micronesia</option>
+                    <option value="Moldova" data-iso="MD">Moldova</option>
+                    <option value="Monaco" data-iso="MC">Monaco</option>
+                    <option value="Mongolia" data-iso="MN">Mongolia</option>
+                    <option value="Montenegro" data-iso="ME">Montenegro</option>
+                    <option value="Morocco" data-iso="MA">Morocco</option>
+                    <option value="Mozambique" data-iso="MZ">Mozambique</option>
+                    <option value="Myanmar" data-iso="MM">Myanmar</option>
+                    <option value="Namibia" data-iso="NA">Namibia</option>
+                    <option value="Nauru" data-iso="NR">Nauru</option>
+                    <option value="Nepal" data-iso="NP">Nepal</option>
+                    <option value="Netherlands" data-iso="NL">Netherlands</option>
+                    <option value="New Zealand" data-iso="NZ">New Zealand</option>
+                    <option value="Nicaragua" data-iso="NI">Nicaragua</option>
+                    <option value="Niger" data-iso="NE">Niger</option>
+                    <option value="Nigeria" data-iso="NG">Nigeria</option>
+                    <option value="North Korea" data-iso="KP">North Korea</option>
+                    <option value="North Macedonia" data-iso="MK">North Macedonia</option>
+                    <option value="Norway" data-iso="NO">Norway</option>
+                    <option value="Oman" data-iso="OM">Oman</option>
+                    <option value="Pakistan" data-iso="PK">Pakistan</option>
+                    <option value="Palau" data-iso="PW">Palau</option>
+                    <option value="Palestine" data-iso="PS">Palestine</option>
+                    <option value="Panama" data-iso="PA">Panama</option>
+                    <option value="Papua New Guinea" data-iso="PG">Papua New Guinea</option>
+                    <option value="Paraguay" data-iso="PY">Paraguay</option>
+                    <option value="Peru" data-iso="PE">Peru</option>
+                    <option value="Philippines" data-iso="PH">Philippines</option>
+                    <option value="Poland" data-iso="PL">Poland</option>
+                    <option value="Portugal" data-iso="PT">Portugal</option>
+                    <option value="Qatar" data-iso="QA">Qatar</option>
+                    <option value="Romania" data-iso="RO">Romania</option>
+                    <option value="Russia" data-iso="RU">Russia</option>
+                    <option value="Rwanda" data-iso="RW">Rwanda</option>
+                    <option value="Saint Kitts and Nevis" data-iso="KN">Saint Kitts and Nevis</option>
+                    <option value="Saint Lucia" data-iso="LC">Saint Lucia</option>
+                    <option value="Saint Vincent and the Grenadines" data-iso="VC">Saint Vincent and the Grenadines</option>
+                    <option value="Samoa" data-iso="WS">Samoa</option>
+                    <option value="San Marino" data-iso="SM">San Marino</option>
+                    <option value="São Tomé and Príncipe" data-iso="ST">São Tomé and Príncipe</option>
+                    <option value="Saudi Arabia" data-iso="SA">Saudi Arabia</option>
+                    <option value="Senegal" data-iso="SN">Senegal</option>
+                    <option value="Serbia" data-iso="YU">Serbia</option>
+                    <option value="Seychelles" data-iso="SC">Seychelles</option>
+                    <option value="Sierra Leone" data-iso="SL">Sierra Leone</option>
+                    <option value="Singapore" data-iso="SG">Singapore</option>
+                    <option value="Slovakia" data-iso="SK">Slovakia</option>
+                    <option value="Slovenia" data-iso="SI">Slovenia</option>
+                    <option value="Solomon Islands" data-iso="SB">Solomon Islands</option>
+                    <option value="Somalia" data-iso="SO">Somalia</option>
+                    <option value="South Africa" data-iso="ZA">South Africa</option>
+                    <option value="South Korea" data-iso="KR">South Korea</option>
+                    <option value="South Sudan" data-iso="SS">South Sudan</option>
+                    <option value="Spain" data-iso="ES">Spain</option>
+                    <option value="Sri Lanka" data-iso="LK">Sri Lanka</option>
+                    <option value="Sudan" data-iso="SD">Sudan</option>
+                    <option value="Suriname" data-iso="SR">Suriname</option>
+                    <option value="Sweden" data-iso="SE">Sweden</option>
+                    <option value="Switzerland" data-iso="CH">Switzerland</option>
+                    <option value="Syria" data-iso="SY">Syria</option>
+                    <option value="Taiwan" data-iso="TW">Taiwan</option>
+                    <option value="Tajikistan" data-iso="TJ">Tajikistan</option>
+                    <option value="Tanzania" data-iso="TZ">Tanzania</option>
+                    <option value="Thailand" data-iso="TH">Thailand</option>
+                    <option value="Timor-Leste" data-iso="TL">Timor-Leste</option>
+                    <option value="Togo" data-iso="TG">Togo</option>
+                    <option value="Tonga" data-iso="TO">Tonga</option>
+                    <option value="Trinidad and Tobago" data-iso="TT">Trinidad and Tobago</option>
+                    <option value="Tunisia" data-iso="TN">Tunisia</option>
+                    <option value="Turkey" data-iso="TR">Turkey</option>
+                    <option value="Turkmenistan" data-iso="TM">Turkmenistan</option>
+                    <option value="Tuvalu" data-iso="TV">Tuvalu</option>
+                    <option value="Uganda" data-iso="UG">Uganda</option>
+                    <option value="Ukraine" data-iso="UA">Ukraine</option>
+                    <option value="United Arab Emirates" data-iso="AE">United Arab Emirates</option>
+                    <option value="United Kingdom" data-iso="UK">United Kingdom</option>
+                    <option value="United States" data-iso="US">United States</option>
+                    <option value="Uruguay" data-iso="UY">Uruguay</option>
+                    <option value="Uzbekistan" data-iso="UZ">Uzbekistan</option>
+                    <option value="Vanuatu" data-iso="VU">Vanuatu</option>
+                    <option value="Vatican City" data-iso="VA">Vatican City</option>
+                    <option value="Venezuela" data-iso="VE">Venezuela</option>
+                    <option value="Vietnam" data-iso="VN">Vietnam</option>
+                    <option value="Yemen" data-iso="YE">Yemen</option>
+                    <option value="Zambia" data-iso="ZM">Zambia</option>
+                    <option value="Zimbabwe" data-iso="ZW">Zimbabwe</option>
+                    <option value="Other / Global" data-i18n="auth.countryOther">Other / Prefer not to specify</option>
                   </select>
                   <span class="form-error" id="error-country" role="alert"></span>
                 </div>
 
                 <div class="form-row-two">
                   <div class="form-field">
-                    <label class="form-label" for="signup-age">Age</label>
+                    <label class="form-label" for="signup-age" data-i18n="auth.age">Age</label>
                     <input
                       class="form-input"
                       type="number"
@@ -1280,25 +1347,26 @@
                       max="120"
                       inputmode="numeric"
                       placeholder="e.g., 28"
+                      data-i18n-placeholder="auth.agePh"
                       required
                     />
                     <span class="form-error" id="error-age" role="alert"></span>
                   </div>
 
                   <div class="form-field">
-                    <label class="form-label" for="signup-gender">Gender</label>
+                    <label class="form-label" for="signup-gender" data-i18n="auth.gender">Gender</label>
                     <select class="form-select" id="signup-gender" name="gender" required>
-                      <option value="" disabled selected>Select</option>
-                      <option value="male">Male</option>
-                      <option value="female">Female</option>
-                      <option value="prefer_not_to_say">Prefer not to say</option>
+                      <option value="" disabled selected data-i18n="auth.genderPh">Select</option>
+                      <option value="male" data-i18n="auth.genderMale">Male</option>
+                      <option value="female" data-i18n="auth.genderFemale">Female</option>
+                      <option value="prefer_not_to_say" data-i18n="auth.genderPreferNot">Prefer not to say</option>
                     </select>
                     <span class="form-error" id="error-gender" role="alert"></span>
                   </div>
                 </div>
 
                 <div class="form-field">
-                  <label class="form-label" for="signup-occupation">What Do You Do?</label>
+                  <label class="form-label" for="signup-occupation" data-i18n="auth.occupation">What Do You Do?</label>
                   <input
                     class="form-input"
                     type="text"
@@ -1306,6 +1374,7 @@
                     name="occupation"
                     maxlength="120"
                     placeholder="e.g., Engineer, Farmer, Nurse, Student, Entrepreneur"
+                    data-i18n-placeholder="auth.occupationPh"
                     required
                   />
                   <span class="form-error" id="error-occupation" role="alert"></span>
@@ -1314,18 +1383,18 @@
                 <div class="form-field">
                   <label class="form-checkbox" for="signup-pledge">
                     <input type="checkbox" id="signup-pledge" name="agreesAfricaMustBeDefended" required />
-                    <span class="form-checkbox__text">
+                    <span class="form-checkbox__text" data-i18n-html="auth.pledgeHtml">
                       <strong>I agree that for anyone to be free anywhere, Africa must be defended.</strong>
                     </span>
                   </label>
                   <span class="form-error" id="error-pledge" role="alert"></span>
                 </div>
 
-                <button type="submit" class="btn btn--primary btn--full" id="signup-submit-btn">
+                <button type="submit" class="btn btn--primary btn--full" id="signup-submit-btn" data-i18n="auth.registerBtn">
                   Create Account &amp; Send Confirmation
                 </button>
 
-                <p class="form-trust">Open to all people of all ethnic backgrounds. Confirm your email address to activate your account.</p>
+                <p class="form-trust" data-i18n="auth.registerTrust">Open to all people of all ethnic backgrounds. Confirm your email address to activate your account.</p>
               </form>
             </div>
 
@@ -1333,7 +1402,7 @@
             <div class="auth-panel" id="panel-login" role="tabpanel" aria-labelledby="tab-login" hidden>
               <form class="signup-form" id="login-form" novalidate>
                 <div class="form-field">
-                  <label class="form-label" for="login-email">Email Address</label>
+                  <label class="form-label" for="login-email" data-i18n="auth.email">Email Address</label>
                   <input
                     class="form-input"
                     type="email"
@@ -1341,13 +1410,14 @@
                     name="email"
                     autocomplete="email"
                     placeholder="you@example.com"
+                    data-i18n-placeholder="auth.emailPh"
                     required
                   />
                   <span class="form-error" id="error-login-email" role="alert"></span>
                 </div>
 
                 <div class="form-field">
-                  <label class="form-label" for="login-password">Password</label>
+                  <label class="form-label" for="login-password" data-i18n="auth.password">Password</label>
                   <div class="input-password-wrap">
                     <input
                       class="form-input"
@@ -1356,6 +1426,7 @@
                       name="password"
                       autocomplete="current-password"
                       placeholder="Enter your password"
+                      data-i18n-placeholder="auth.loginPasswordPh"
                       required
                     />
                     <button
@@ -1363,6 +1434,8 @@
                       class="password-toggle"
                       data-toggle-password="login-password"
                       aria-label="Show password"
+                      data-i18n-aria="auth.showPwAria"
+                      data-i18n="auth.showPw"
                     >
                       Show
                     </button>
@@ -1371,44 +1444,44 @@
                 </div>
 
                 <div class="unverified-callout" id="login-unverified-callout" hidden>
-                  <p class="unverified-callout__text">
+                  <p class="unverified-callout__text" data-i18n="auth.unverifiedText">
                     This email address has not been confirmed yet. Confirm your email to unlock your account.
                   </p>
-                  <button type="button" class="btn btn--outline btn--sm" id="login-go-verify-btn">
+                  <button type="button" class="btn btn--outline btn--sm" id="login-go-verify-btn" data-i18n="auth.unverifiedBtn">
                     Confirm Email Now
                   </button>
                 </div>
 
-                <button type="submit" class="btn btn--primary btn--full" id="login-submit-btn">
+                <button type="submit" class="btn btn--primary btn--full" id="login-submit-btn" data-i18n="auth.loginBtn">
                   Sign In to Member Account
                 </button>
 
-                <p class="form-trust">Only email-confirmed accounts can sign in and submit proposals.</p>
+                <p class="form-trust" data-i18n="auth.loginTrust">Only email-confirmed accounts can sign in and submit proposals.</p>
               </form>
             </div>
 
             <!-- TAB PANEL 3: Mandatory Email Confirmation -->
             <div class="auth-panel" id="panel-verify" role="tabpanel" aria-labelledby="tab-verify" hidden>
               <div class="verify-intro">
-                <span class="verify-intro__eyebrow">Step 2 · Email Confirmation Required</span>
-                <h3 class="verify-intro__title">Confirm Your Email Address</h3>
-                <p class="verify-intro__desc" id="verify-intro-desc">
+                <span class="verify-intro__eyebrow" data-i18n="auth.verifyEyebrow">Step 2 · Email Confirmation Required</span>
+                <h3 class="verify-intro__title" data-i18n="auth.verifyTitle">Confirm Your Email Address</h3>
+                <p class="verify-intro__desc" id="verify-intro-desc" data-i18n="auth.verifyIntroDefault">
                   Enter the 6-digit confirmation code sent to your email address (or click the confirmation link in your email) to activate your account.
                 </p>
               </div>
 
               <!-- Transparent Preview Box when email provider secret is not yet configured -->
               <div class="verify-preview-box" id="verify-preview-box" hidden>
-                <span class="verify-preview-box__tag">Confirmation Preview Mode</span>
-                <p class="verify-preview-box__note">
+                <span class="verify-preview-box__tag" data-i18n="auth.previewTag">Confirmation Preview Mode</span>
+                <p class="verify-preview-box__note" data-i18n="auth.previewNote">
                   Live inbox email delivery activates once a transactional email key (Brevo, Resend, or Cloudflare Email) is connected. Use your generated confirmation code or link below to complete email verification now:
                 </p>
                 <div class="verify-preview-box__code-row">
-                  <span class="verify-preview-box__label">6-Digit Code:</span>
+                  <span class="verify-preview-box__label" data-i18n="auth.previewCodeLabel">6-Digit Code:</span>
                   <code class="verify-preview-box__code" id="verify-preview-code">------</code>
                 </div>
                 <div class="verify-preview-box__actions">
-                  <button type="button" class="btn btn--primary btn--sm" id="verify-preview-link-btn">
+                  <button type="button" class="btn btn--primary btn--sm" id="verify-preview-link-btn" data-i18n="auth.previewLinkBtn">
                     Confirm via Verification Link
                   </button>
                 </div>
@@ -1416,7 +1489,7 @@
 
               <form class="signup-form" id="verify-form" novalidate>
                 <div class="form-field">
-                  <label class="form-label" for="verify-email">Email Address</label>
+                  <label class="form-label" for="verify-email" data-i18n="auth.email">Email Address</label>
                   <input
                     class="form-input"
                     type="email"
@@ -1424,13 +1497,14 @@
                     name="email"
                     autocomplete="email"
                     placeholder="you@example.com"
+                    data-i18n-placeholder="auth.emailPh"
                     required
                   />
                   <span class="form-error" id="error-verify-email" role="alert"></span>
                 </div>
 
                 <div class="form-field">
-                  <label class="form-label" for="verify-code">6-Digit Confirmation Code</label>
+                  <label class="form-label" for="verify-code" data-i18n="auth.verifyCodeLabel">6-Digit Confirmation Code</label>
                   <input
                     class="form-input form-input--code"
                     type="text"
@@ -1445,12 +1519,12 @@
                   <span class="form-error" id="error-verify-code" role="alert"></span>
                 </div>
 
-                <button type="submit" class="btn btn--primary btn--full" id="verify-submit-btn">
+                <button type="submit" class="btn btn--primary btn--full" id="verify-submit-btn" data-i18n="auth.verifyBtn">
                   Confirm Email &amp; Activate Account
                 </button>
 
                 <div class="verify-secondary-actions">
-                  <button type="button" class="text-action-btn" id="verify-resend-btn">
+                  <button type="button" class="text-action-btn" id="verify-resend-btn" data-i18n="auth.resendBtn">
                     Resend confirmation email
                   </button>
                   <span class="verify-resend-status" id="verify-resend-status" aria-live="polite"></span>
@@ -1467,51 +1541,51 @@
             <div class="portal-identity">
               <div class="section-meta">
                 <span class="section-num" aria-hidden="true">07</span>
-                <span class="section-eyebrow">Verified Member Account</span>
+                <span class="section-eyebrow" data-i18n="portal.eyebrow">Verified Member Account</span>
               </div>
-              <h2 class="portal-welcome" id="portal-member-name">Welcome, Member</h2>
+              <h2 class="portal-welcome" id="portal-member-name" data-i18n="portal.welcomeFallback">Welcome, Member</h2>
               <div class="portal-meta-row">
                 <span class="portal-badge portal-badge--verified">
                   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
                     <polyline points="20 6 9 17 4 12" />
                   </svg>
-                  Email Confirmed
+                  <span data-i18n="portal.emailConfirmed">Email Confirmed</span>
                 </span>
                 <span class="portal-meta-item" id="portal-member-email">member@example.com</span>
                 <span class="portal-meta-sep" aria-hidden="true">&middot;</span>
                 <span class="portal-meta-item" id="portal-member-id">BBA-000000</span>
                 <span class="portal-meta-sep" aria-hidden="true">&middot;</span>
-                <span class="portal-meta-item" id="portal-member-country">Worldwide</span>
+                <span class="portal-meta-item" id="portal-member-country" data-i18n="portal.worldwide">Worldwide</span>
                 <span class="portal-meta-sep" aria-hidden="true">&middot;</span>
-                <span class="portal-meta-item" id="portal-member-demographics">Profile incomplete</span>
+                <span class="portal-meta-item" id="portal-member-demographics" data-i18n="portal.profileIncomplete">Profile incomplete</span>
               </div>
             </div>
 
             <div class="portal-header-actions">
               <div class="portal-stat-box">
                 <span class="portal-stat-box__num" id="portal-proposal-count">0</span>
-                <span class="portal-stat-box__label">Proposals Submitted</span>
+                <span class="portal-stat-box__label" data-i18n="portal.proposalsSubmitted">Proposals Submitted</span>
               </div>
-              <button type="button" class="btn btn--outline btn--sm" id="portal-edit-profile-btn" aria-expanded="false" aria-controls="portal-profile-panel">
+              <button type="button" class="btn btn--outline btn--sm" id="portal-edit-profile-btn" aria-expanded="false" aria-controls="portal-profile-panel" data-i18n="portal.yourProfile">
                 Your Profile
               </button>
-              <button type="button" class="btn btn--outline btn--sm" id="portal-logout-btn">
+              <button type="button" class="btn btn--outline btn--sm" id="portal-logout-btn" data-i18n="portal.signOut">
                 Sign Out
               </button>
             </div>
           </header>
 
           <!-- Collapsible Member Profile Editor (Country, Age, Gender, What You Do) -->
-          <section class="portal-panel portal-profile-panel" id="portal-profile-panel" aria-label="Member profile details" hidden>
+          <section class="portal-panel portal-profile-panel" id="portal-profile-panel" aria-label="Member profile details" data-i18n-aria="portal.profileAria" hidden>
             <div class="portal-panel__head portal-panel__head--row">
               <div>
-                <span class="portal-panel__eyebrow">About You</span>
-                <h3 class="portal-panel__title">Your Member Details</h3>
-                <p class="portal-panel__desc">
+                <span class="portal-panel__eyebrow" data-i18n="portal.aboutYou">About You</span>
+                <h3 class="portal-panel__title" data-i18n="portal.memberDetails">Your Member Details</h3>
+                <p class="portal-panel__desc" data-i18n="portal.profileDesc">
                   Keep where you are from, your age, gender, and what you do up to date so the movement understands the skills and people standing behind Africa.
                 </p>
               </div>
-              <button type="button" class="text-action-btn" id="portal-close-profile-btn">Close</button>
+              <button type="button" class="text-action-btn" id="portal-close-profile-btn" data-i18n="portal.close">Close</button>
             </div>
 
             <div class="account-alert" id="profile-feedback-alert" role="status" aria-live="polite" hidden></div>
@@ -1519,13 +1593,13 @@
             <form class="signup-form" id="profile-form" novalidate>
               <div class="form-row-two">
                 <div class="form-field">
-                  <label class="form-label" for="profile-country">Country / Location</label>
+                  <label class="form-label" for="profile-country" data-i18n="auth.country">Country / Location</label>
                   <select class="form-select" id="profile-country" name="country" required></select>
                   <span class="form-error" id="error-profile-country" role="alert"></span>
                 </div>
 
                 <div class="form-field">
-                  <label class="form-label" for="profile-occupation">What Do You Do?</label>
+                  <label class="form-label" for="profile-occupation" data-i18n="auth.occupation">What Do You Do?</label>
                   <input
                     class="form-input"
                     type="text"
@@ -1533,6 +1607,7 @@
                     name="occupation"
                     maxlength="120"
                     placeholder="e.g., Engineer, Farmer, Nurse, Student, Entrepreneur"
+                    data-i18n-placeholder="auth.occupationPh"
                     required
                   />
                   <span class="form-error" id="error-profile-occupation" role="alert"></span>
@@ -1541,7 +1616,7 @@
 
               <div class="form-row-two">
                 <div class="form-field">
-                  <label class="form-label" for="profile-age">Age</label>
+                  <label class="form-label" for="profile-age" data-i18n="auth.age">Age</label>
                   <input
                     class="form-input"
                     type="number"
@@ -1551,25 +1626,26 @@
                     max="120"
                     inputmode="numeric"
                     placeholder="e.g., 28"
+                    data-i18n-placeholder="auth.agePh"
                     required
                   />
                   <span class="form-error" id="error-profile-age" role="alert"></span>
                 </div>
 
                 <div class="form-field">
-                  <label class="form-label" for="profile-gender">Gender</label>
+                  <label class="form-label" for="profile-gender" data-i18n="auth.gender">Gender</label>
                   <select class="form-select" id="profile-gender" name="gender" required>
-                    <option value="" disabled selected>Select</option>
-                    <option value="male">Male</option>
-                    <option value="female">Female</option>
-                    <option value="prefer_not_to_say">Prefer not to say</option>
+                    <option value="" disabled selected data-i18n="auth.genderPh">Select</option>
+                    <option value="male" data-i18n="auth.genderMale">Male</option>
+                    <option value="female" data-i18n="auth.genderFemale">Female</option>
+                    <option value="prefer_not_to_say" data-i18n="auth.genderPreferNot">Prefer not to say</option>
                   </select>
                   <span class="form-error" id="error-profile-gender" role="alert"></span>
                 </div>
               </div>
 
               <div>
-                <button type="submit" class="btn btn--primary" id="profile-save-btn">
+                <button type="submit" class="btn btn--primary" id="profile-save-btn" data-i18n="portal.saveProfile">
                   Save Profile Details
                 </button>
               </div>
@@ -1581,15 +1657,15 @@
             <!-- Left: Submit a Prosperity Proposal -->
             <div class="portal-panel portal-composer">
               <div class="portal-panel__head">
-                <span class="portal-panel__eyebrow">Direct Prosperity Intake</span>
-                <h3 class="portal-panel__title">Submit an Action for Africa</h3>
-                <p class="portal-panel__desc">
+                <span class="portal-panel__eyebrow" data-i18n="portal.composerEyebrow">Direct Prosperity Intake</span>
+                <h3 class="portal-panel__title" data-i18n="portal.composerTitle">Submit an Action for Africa</h3>
+                <p class="portal-panel__desc" data-i18n="portal.composerDesc">
                   Share what you see should be improved, better implemented, built, or done in Africa to bring prosperity directly to the people.
                 </p>
               </div>
 
               <!-- Non-Political Rule Banner -->
-              <div class="policy-banner" role="note" aria-label="No political topics policy">
+              <div class="policy-banner" role="note" aria-label="No political topics policy" data-i18n-aria="portal.policyAria">
                 <div class="policy-banner__icon" aria-hidden="true">
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
                     <circle cx="12" cy="12" r="10" />
@@ -1597,8 +1673,8 @@
                   </svg>
                 </div>
                 <div class="policy-banner__body">
-                  <strong class="policy-banner__title">No Political Topics Allowed</strong>
-                  <p class="policy-banner__text">
+                  <strong class="policy-banner__title" data-i18n="portal.policyTitle">No Political Topics Allowed</strong>
+                  <p class="policy-banner__text" data-i18n="portal.policyText">
                     There is no political solution. Submissions mentioning political parties, elections, politicians, governments, lobbying, protests, or partisan debates are automatically rejected. Focus purely on practical building, enterprise, skills, and community prosperity.
                   </p>
                 </div>
@@ -1610,14 +1686,14 @@
               <form class="signup-form" id="proposal-form" novalidate>
                 <!-- Category Selector: 4 Action Types -->
                 <fieldset class="proposal-fieldset">
-                  <legend class="form-label">What Kind of Initiative Is This?</legend>
-                  <div class="proposal-type-grid" role="radiogroup" aria-label="Proposal type">
+                  <legend class="form-label" data-i18n="portal.categoryLegend">What Kind of Initiative Is This?</legend>
+                  <div class="proposal-type-grid" role="radiogroup" aria-label="Proposal type" data-i18n-aria="portal.categoryAria">
                     <label class="proposal-type-card">
                       <input type="radio" name="category" value="improve" checked />
                       <span class="proposal-type-card__box">
                         <span class="proposal-type-card__num">01</span>
-                        <span class="proposal-type-card__title">Should Be Improved</span>
-                        <span class="proposal-type-card__desc">Existing systems, workshops, or services in Africa that need upgrading</span>
+                        <span class="proposal-type-card__title" data-i18n="portal.catImproveTitle">Should Be Improved</span>
+                        <span class="proposal-type-card__desc" data-i18n="portal.catImproveDesc">Existing systems, workshops, or services in Africa that need upgrading</span>
                       </span>
                     </label>
 
@@ -1625,8 +1701,8 @@
                       <input type="radio" name="category" value="implement" />
                       <span class="proposal-type-card__box">
                         <span class="proposal-type-card__num">02</span>
-                        <span class="proposal-type-card__title">Better Implemented</span>
-                        <span class="proposal-type-card__desc">Proven solutions or methods that could be executed better on the ground</span>
+                        <span class="proposal-type-card__title" data-i18n="portal.catImplementTitle">Better Implemented</span>
+                        <span class="proposal-type-card__desc" data-i18n="portal.catImplementDesc">Proven solutions or methods that could be executed better on the ground</span>
                       </span>
                     </label>
 
@@ -1634,8 +1710,8 @@
                       <input type="radio" name="category" value="build" />
                       <span class="proposal-type-card__box">
                         <span class="proposal-type-card__num">03</span>
-                        <span class="proposal-type-card__title">Should Be Built</span>
-                        <span class="proposal-type-card__desc">Refineries, factories, cold storage, clinics, wells, energy, or facilities</span>
+                        <span class="proposal-type-card__title" data-i18n="portal.catBuildTitle">Should Be Built</span>
+                        <span class="proposal-type-card__desc" data-i18n="portal.catBuildDesc">Refineries, factories, cold storage, clinics, wells, energy, or facilities</span>
                       </span>
                     </label>
 
@@ -1643,8 +1719,8 @@
                       <input type="radio" name="category" value="do" />
                       <span class="proposal-type-card__box">
                         <span class="proposal-type-card__num">04</span>
-                        <span class="proposal-type-card__title">Should Be Done</span>
-                        <span class="proposal-type-card__desc">Practical actions, cooperatives, or trades to create direct wealth</span>
+                        <span class="proposal-type-card__title" data-i18n="portal.catDoTitle">Should Be Done</span>
+                        <span class="proposal-type-card__desc" data-i18n="portal.catDoDesc">Practical actions, cooperatives, or trades to create direct wealth</span>
                       </span>
                     </label>
                   </div>
@@ -1652,7 +1728,7 @@
                 </fieldset>
 
                 <div class="form-field">
-                  <label class="form-label" for="proposal-title">Proposal Title</label>
+                  <label class="form-label" for="proposal-title" data-i18n="portal.titleLabel">Proposal Title</label>
                   <input
                     class="form-input"
                     type="text"
@@ -1660,6 +1736,7 @@
                     name="title"
                     maxlength="140"
                     placeholder="e.g., Village-owned solar cold storage for mango and tomato farmers"
+                    data-i18n-placeholder="portal.titlePh"
                     required
                   />
                   <span class="form-error" id="error-proposal-title" role="alert"></span>
@@ -1667,94 +1744,94 @@
 
                 <div class="form-row-two">
                   <div class="form-field">
-                    <label class="form-label" for="proposal-region">African Country / Region</label>
+                    <label class="form-label" for="proposal-region" data-i18n="portal.regionLabel">African Country / Region</label>
                     <select class="form-select" id="proposal-region" name="region" required>
-                      <option value="" disabled selected>Select region or nation</option>
-                      <optgroup label="Continental &amp; Regional">
-                        <option value="Pan-African (All of Africa)">Pan-African (All of Africa)</option>
-                        <option value="West Africa">West Africa</option>
-                        <option value="East Africa">East Africa</option>
-                        <option value="Central Africa">Central Africa</option>
-                        <option value="Southern Africa">Southern Africa</option>
-                        <option value="North Africa">North Africa</option>
+                      <option value="" disabled selected data-i18n="portal.regionPh">Select region or nation</option>
+                      <optgroup label="Continental &amp; Regional" data-i18n-label="portal.optGroupRegional">
+                        <option value="Pan-African (All of Africa)" data-i18n="portal.regionPanAfrican">Pan-African (All of Africa)</option>
+                        <option value="West Africa" data-i18n="portal.regionWest">West Africa</option>
+                        <option value="East Africa" data-i18n="portal.regionEast">East Africa</option>
+                        <option value="Central Africa" data-i18n="portal.regionCentral">Central Africa</option>
+                        <option value="Southern Africa" data-i18n="portal.regionSouthern">Southern Africa</option>
+                        <option value="North Africa" data-i18n="portal.regionNorth">North Africa</option>
                       </optgroup>
-                      <optgroup label="African Nations">
-                        <option value="Algeria">Algeria</option>
-                        <option value="Angola">Angola</option>
-                        <option value="Benin">Benin</option>
-                        <option value="Botswana">Botswana</option>
-                        <option value="Burkina Faso">Burkina Faso</option>
-                        <option value="Burundi">Burundi</option>
-                        <option value="Cabo Verde">Cabo Verde</option>
-                        <option value="Cameroon">Cameroon</option>
-                        <option value="Central African Republic">Central African Republic</option>
-                        <option value="Chad">Chad</option>
-                        <option value="Comoros">Comoros</option>
-                        <option value="Congo (Republic)">Congo (Republic)</option>
-                        <option value="Congo (DRC)">Congo (Democratic Republic)</option>
-                        <option value="Côte d'Ivoire">Côte d'Ivoire</option>
-                        <option value="Djibouti">Djibouti</option>
-                        <option value="Egypt">Egypt</option>
-                        <option value="Equatorial Guinea">Equatorial Guinea</option>
-                        <option value="Eritrea">Eritrea</option>
-                        <option value="Eswatini">Eswatini</option>
-                        <option value="Ethiopia">Ethiopia</option>
-                        <option value="Gabon">Gabon</option>
-                        <option value="Gambia">Gambia</option>
-                        <option value="Ghana">Ghana</option>
-                        <option value="Guinea">Guinea</option>
-                        <option value="Guinea-Bissau">Guinea-Bissau</option>
-                        <option value="Kenya">Kenya</option>
-                        <option value="Lesotho">Lesotho</option>
-                        <option value="Liberia">Liberia</option>
-                        <option value="Libya">Libya</option>
-                        <option value="Madagascar">Madagascar</option>
-                        <option value="Malawi">Malawi</option>
-                        <option value="Mali">Mali</option>
-                        <option value="Mauritania">Mauritania</option>
-                        <option value="Mauritius">Mauritius</option>
-                        <option value="Morocco">Morocco</option>
-                        <option value="Mozambique">Mozambique</option>
-                        <option value="Namibia">Namibia</option>
-                        <option value="Niger">Niger</option>
-                        <option value="Nigeria">Nigeria</option>
-                        <option value="Rwanda">Rwanda</option>
-                        <option value="São Tomé and Príncipe">São Tomé and Príncipe</option>
-                        <option value="Senegal">Senegal</option>
-                        <option value="Seychelles">Seychelles</option>
-                        <option value="Sierra Leone">Sierra Leone</option>
-                        <option value="Somalia">Somalia</option>
-                        <option value="South Africa">South Africa</option>
-                        <option value="South Sudan">South Sudan</option>
-                        <option value="Sudan">Sudan</option>
-                        <option value="Tanzania">Tanzania</option>
-                        <option value="Togo">Togo</option>
-                        <option value="Tunisia">Tunisia</option>
-                        <option value="Uganda">Uganda</option>
-                        <option value="Zambia">Zambia</option>
-                        <option value="Zimbabwe">Zimbabwe</option>
+                      <optgroup label="African Nations" data-i18n-label="portal.optGroupNations">
+                        <option value="Algeria" data-iso="DZ">Algeria</option>
+                        <option value="Angola" data-iso="AO">Angola</option>
+                        <option value="Benin" data-iso="DY">Benin</option>
+                        <option value="Botswana" data-iso="BW">Botswana</option>
+                        <option value="Burkina Faso" data-iso="HV">Burkina Faso</option>
+                        <option value="Burundi" data-iso="BI">Burundi</option>
+                        <option value="Cabo Verde" data-iso="CV">Cabo Verde</option>
+                        <option value="Cameroon" data-iso="CM">Cameroon</option>
+                        <option value="Central African Republic" data-iso="CF">Central African Republic</option>
+                        <option value="Chad" data-iso="TD">Chad</option>
+                        <option value="Comoros" data-iso="KM">Comoros</option>
+                        <option value="Congo (Republic)" data-iso="CG">Congo (Republic)</option>
+                        <option value="Congo (DRC)" data-iso="CD">Congo (Democratic Republic)</option>
+                        <option value="Côte d'Ivoire" data-iso="CI">Côte d'Ivoire</option>
+                        <option value="Djibouti" data-iso="DJ">Djibouti</option>
+                        <option value="Egypt" data-iso="EG">Egypt</option>
+                        <option value="Equatorial Guinea" data-iso="GQ">Equatorial Guinea</option>
+                        <option value="Eritrea" data-iso="ER">Eritrea</option>
+                        <option value="Eswatini" data-iso="SZ">Eswatini</option>
+                        <option value="Ethiopia" data-iso="ET">Ethiopia</option>
+                        <option value="Gabon" data-iso="GA">Gabon</option>
+                        <option value="Gambia" data-iso="GM">Gambia</option>
+                        <option value="Ghana" data-iso="GH">Ghana</option>
+                        <option value="Guinea" data-iso="GN">Guinea</option>
+                        <option value="Guinea-Bissau" data-iso="GW">Guinea-Bissau</option>
+                        <option value="Kenya" data-iso="KE">Kenya</option>
+                        <option value="Lesotho" data-iso="LS">Lesotho</option>
+                        <option value="Liberia" data-iso="LR">Liberia</option>
+                        <option value="Libya" data-iso="LY">Libya</option>
+                        <option value="Madagascar" data-iso="MG">Madagascar</option>
+                        <option value="Malawi" data-iso="MW">Malawi</option>
+                        <option value="Mali" data-iso="ML">Mali</option>
+                        <option value="Mauritania" data-iso="MR">Mauritania</option>
+                        <option value="Mauritius" data-iso="MU">Mauritius</option>
+                        <option value="Morocco" data-iso="MA">Morocco</option>
+                        <option value="Mozambique" data-iso="MZ">Mozambique</option>
+                        <option value="Namibia" data-iso="NA">Namibia</option>
+                        <option value="Niger" data-iso="NE">Niger</option>
+                        <option value="Nigeria" data-iso="NG">Nigeria</option>
+                        <option value="Rwanda" data-iso="RW">Rwanda</option>
+                        <option value="São Tomé and Príncipe" data-iso="ST">São Tomé and Príncipe</option>
+                        <option value="Senegal" data-iso="SN">Senegal</option>
+                        <option value="Seychelles" data-iso="SC">Seychelles</option>
+                        <option value="Sierra Leone" data-iso="SL">Sierra Leone</option>
+                        <option value="Somalia" data-iso="SO">Somalia</option>
+                        <option value="South Africa" data-iso="ZA">South Africa</option>
+                        <option value="South Sudan" data-iso="SS">South Sudan</option>
+                        <option value="Sudan" data-iso="SD">Sudan</option>
+                        <option value="Tanzania" data-iso="TZ">Tanzania</option>
+                        <option value="Togo" data-iso="TG">Togo</option>
+                        <option value="Tunisia" data-iso="TN">Tunisia</option>
+                        <option value="Uganda" data-iso="UG">Uganda</option>
+                        <option value="Zambia" data-iso="ZM">Zambia</option>
+                        <option value="Zimbabwe" data-iso="ZW">Zimbabwe</option>
                       </optgroup>
                     </select>
                     <span class="form-error" id="error-proposal-region" role="alert"></span>
                   </div>
 
                   <div class="form-field">
-                    <label class="form-label" for="proposal-sector">Focus Area / Sector</label>
+                    <label class="form-label" for="proposal-sector" data-i18n="portal.sectorLabel">Focus Area / Sector</label>
                     <select class="form-select" id="proposal-sector" name="sector" required>
-                      <option value="" disabled selected>Select focus area</option>
-                      <option value="Agriculture &amp; Local Refining">Agriculture &amp; Local Refining</option>
-                      <option value="Gold &amp; Responsible Resource Ownership">Gold &amp; Responsible Resource Ownership</option>
-                      <option value="Local Energy &amp; Fuel Independence (e.g. CNSL / Solar)">Local Energy &amp; Fuel Independence (e.g. CNSL / Solar)</option>
-                      <option value="Clean Water &amp; Community Sanitation">Clean Water &amp; Community Sanitation</option>
-                      <option value="Manufacturing &amp; Local Industry">Manufacturing &amp; Local Industry</option>
-                      <option value="Practical Education, Trades &amp; Apprenticeships">Practical Education, Trades &amp; Apprenticeships</option>
-                      <option value="Healthcare &amp; Community Clinics">Healthcare &amp; Community Clinics</option>
-                      <option value="Transport, Roads &amp; Logistics">Transport, Roads &amp; Logistics</option>
-                      <option value="Local Markets, Trade &amp; Cooperatives">Local Markets, Trade &amp; Cooperatives</option>
-                      <option value="Technology, Connectivity &amp; Digital Tools">Technology, Connectivity &amp; Digital Tools</option>
-                      <option value="Waste Management &amp; Recycling">Waste Management &amp; Recycling</option>
-                      <option value="Housing &amp; Community Infrastructure">Housing &amp; Community Infrastructure</option>
-                      <option value="Other Practical Prosperity Initiative">Other Practical Prosperity Initiative</option>
+                      <option value="" disabled selected data-i18n="portal.sectorPh">Select focus area</option>
+                      <option value="Agriculture &amp; Local Refining" data-i18n="portal.sector0">Agriculture &amp; Local Refining</option>
+                      <option value="Gold &amp; Responsible Resource Ownership" data-i18n="portal.sector1">Gold &amp; Responsible Resource Ownership</option>
+                      <option value="Local Energy &amp; Fuel Independence (e.g. CNSL / Solar)" data-i18n="portal.sector2">Local Energy &amp; Fuel Independence (e.g. CNSL / Solar)</option>
+                      <option value="Clean Water &amp; Community Sanitation" data-i18n="portal.sector3">Clean Water &amp; Community Sanitation</option>
+                      <option value="Manufacturing &amp; Local Industry" data-i18n="portal.sector4">Manufacturing &amp; Local Industry</option>
+                      <option value="Practical Education, Trades &amp; Apprenticeships" data-i18n="portal.sector5">Practical Education, Trades &amp; Apprenticeships</option>
+                      <option value="Healthcare &amp; Community Clinics" data-i18n="portal.sector6">Healthcare &amp; Community Clinics</option>
+                      <option value="Transport, Roads &amp; Logistics" data-i18n="portal.sector7">Transport, Roads &amp; Logistics</option>
+                      <option value="Local Markets, Trade &amp; Cooperatives" data-i18n="portal.sector8">Local Markets, Trade &amp; Cooperatives</option>
+                      <option value="Technology, Connectivity &amp; Digital Tools" data-i18n="portal.sector9">Technology, Connectivity &amp; Digital Tools</option>
+                      <option value="Waste Management &amp; Recycling" data-i18n="portal.sector10">Waste Management &amp; Recycling</option>
+                      <option value="Housing &amp; Community Infrastructure" data-i18n="portal.sector11">Housing &amp; Community Infrastructure</option>
+                      <option value="Other Practical Prosperity Initiative" data-i18n="portal.sector12">Other Practical Prosperity Initiative</option>
                     </select>
                     <span class="form-error" id="error-proposal-sector" role="alert"></span>
                   </div>
@@ -1762,7 +1839,7 @@
 
                 <div class="form-field">
                   <div class="form-label-row">
-                    <label class="form-label" for="proposal-description">What Should Happen &amp; How</label>
+                    <label class="form-label" for="proposal-description" data-i18n="portal.descLabel">What Should Happen &amp; How</label>
                     <span class="char-counter" id="proposal-description-count">0 / 2,500</span>
                   </div>
                   <textarea
@@ -1772,6 +1849,7 @@
                     rows="4"
                     maxlength="2500"
                     placeholder="Describe the practical gap you see on the ground and what should be improved, better implemented, built, or done..."
+                    data-i18n-placeholder="portal.descPh"
                     required
                   ></textarea>
                   <span class="form-error" id="error-proposal-description" role="alert"></span>
@@ -1779,7 +1857,7 @@
 
                 <div class="form-field">
                   <div class="form-label-row">
-                    <label class="form-label" for="proposal-impact">How This Brings Prosperity Directly to the People</label>
+                    <label class="form-label" for="proposal-impact" data-i18n="portal.impactLabel">How This Brings Prosperity Directly to the People</label>
                     <span class="char-counter" id="proposal-impact-count">0 / 1,500</span>
                   </div>
                   <textarea
@@ -1789,6 +1867,7 @@
                     rows="3"
                     maxlength="1500"
                     placeholder="Explain how workers, families, and local communities keep ownership, cut costs, or raise direct income..."
+                    data-i18n-placeholder="portal.impactPh"
                     required
                   ></textarea>
                   <span class="form-error" id="error-proposal-impact" role="alert"></span>
@@ -1796,19 +1875,19 @@
 
                 <!-- Live Non-Political Violation Warning -->
                 <div class="policy-violation-box" id="proposal-policy-violation" role="alert" hidden>
-                  <strong class="policy-violation-box__title">Non-Political Policy Notice</strong>
+                  <strong class="policy-violation-box__title" data-i18n="portal.policyNoticeTitle">Non-Political Policy Notice</strong>
                   <p class="policy-violation-box__text" id="proposal-policy-violation-text"></p>
                 </div>
 
                 <label class="form-checkbox" for="proposal-non-political">
                   <input type="checkbox" id="proposal-non-political" name="nonPoliticalConfirmed" required />
-                  <span class="form-checkbox__text">
+                  <span class="form-checkbox__text" data-i18n-html="portal.nonPoliticalHtml">
                     I confirm this proposal contains <strong>no political topics</strong> and focuses strictly on practical actions that bring prosperity directly to the people of Africa.
                   </span>
                 </label>
                 <span class="form-error" id="error-proposal-pledge" role="alert"></span>
 
-                <button type="submit" class="btn btn--primary btn--full" id="proposal-submit-btn">
+                <button type="submit" class="btn btn--primary btn--full" id="proposal-submit-btn" data-i18n="portal.submitBtn">
                   Submit Prosperity Proposal
                 </button>
               </form>
@@ -1818,24 +1897,24 @@
             <div class="portal-panel portal-submissions">
               <div class="portal-panel__head portal-panel__head--row">
                 <div>
-                  <span class="portal-panel__eyebrow">Your Contribution Log</span>
-                  <h3 class="portal-panel__title">Submitted Proposals</h3>
+                  <span class="portal-panel__eyebrow" data-i18n="portal.logEyebrow">Your Contribution Log</span>
+                  <h3 class="portal-panel__title" data-i18n="portal.logTitle">Submitted Proposals</h3>
                 </div>
                 <span class="submissions-count-pill" id="submissions-count-pill">0 Total</span>
               </div>
 
-              <div class="proposal-filters" role="group" aria-label="Filter your proposals by type">
-                <button type="button" class="filter-chip is-active" data-proposal-filter="all">All</button>
-                <button type="button" class="filter-chip" data-proposal-filter="improve">Improve</button>
-                <button type="button" class="filter-chip" data-proposal-filter="implement">Implement</button>
-                <button type="button" class="filter-chip" data-proposal-filter="build">Build</button>
-                <button type="button" class="filter-chip" data-proposal-filter="do">Do</button>
+              <div class="proposal-filters" role="group" aria-label="Filter your proposals by type" data-i18n-aria="portal.filtersAria">
+                <button type="button" class="filter-chip is-active" data-proposal-filter="all" data-i18n="portal.filterAll">All</button>
+                <button type="button" class="filter-chip" data-proposal-filter="improve" data-i18n="portal.filterImprove">Improve</button>
+                <button type="button" class="filter-chip" data-proposal-filter="implement" data-i18n="portal.filterImplement">Implement</button>
+                <button type="button" class="filter-chip" data-proposal-filter="build" data-i18n="portal.filterBuild">Build</button>
+                <button type="button" class="filter-chip" data-proposal-filter="do" data-i18n="portal.filterDo">Do</button>
               </div>
 
               <div class="submissions-list" id="submissions-list" aria-live="polite">
                 <div class="submissions-empty" id="submissions-empty">
-                  <p class="submissions-empty__title">No proposals submitted yet.</p>
-                  <p class="submissions-empty__text">
+                  <p class="submissions-empty__title" data-i18n="portal.emptyTitle">No proposals submitted yet.</p>
+                  <p class="submissions-empty__text" data-i18n="portal.emptyText">
                     Use the form to submit what you see should be improved, better implemented, built, or done in Africa to bring prosperity directly to the people.
                   </p>
                 </div>
@@ -1859,15 +1938,15 @@
               </svg>
               <span class="footer-logo-lockup__brand">#BUYBACKAFRICA</span>
             </div>
-            <p class="footer-logo-lockup__tagline">There is no political solution.</p>
+            <p class="footer-logo-lockup__tagline" data-i18n="footer.tagline">There is no political solution.</p>
           </div>
-          <p class="footer-mission">
+          <p class="footer-mission" data-i18n="footer.mission">
             The Countercyclical System to Eradicate Systemic Poverty — an initiative founded by Abû Bakr Sy Faber · A-B-Sy FABER Consulting
           </p>
         </div>
 
         <div class="footer-connect">
-          <ul class="social-list" aria-label="Social media links">
+          <ul class="social-list" aria-label="Social media links" data-i18n-aria="footer.socialAria">
             <li>
               <a href="https://x.com/absyfaber" class="social-link" target="_blank" rel="noopener noreferrer" aria-label="X (Twitter)">
                 <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
@@ -1908,11 +1987,19 @@
       </div>
 
       <div class="footer-bottom">
-        <p>&copy; <span id="current-year">2026</span> #buybackafrica. Healing, not revenge. Building, not extracting.</p>
+        <p>&copy; <span id="current-year">2026</span> <span data-i18n="footer.copyright">#buybackafrica. Healing, not revenge. Building, not extracting.</span></p>
         <div class="footer-bottom-links">
-          <a href="/admin" class="footer-backtop">Admin</a>
+          <nav class="footer-lang-nav" aria-label="Language" data-i18n-aria="meta.langLabel">
+            <a href="/" class="footer-lang-link is-active" lang="en" hreflang="en" data-lang-option="en" aria-current="true">EN</a>
+            <a href="/fr" class="footer-lang-link" lang="fr" hreflang="fr" data-lang-option="fr">FR</a>
+            <a href="/sw" class="footer-lang-link" lang="sw" hreflang="sw" data-lang-option="sw">SW</a>
+            <a href="/de" class="footer-lang-link" lang="de" hreflang="de" data-lang-option="de">DE</a>
+            <a href="/it" class="footer-lang-link" lang="it" hreflang="it" data-lang-option="it">IT</a>
+          </nav>
           <span aria-hidden="true">&middot;</span>
-          <a href="#top" class="footer-backtop">Back to Top &uarr;</a>
+          <a href="/admin" class="footer-backtop" data-i18n="footer.admin">Admin</a>
+          <span aria-hidden="true">&middot;</span>
+          <a href="#top" class="footer-backtop" data-i18n="footer.backToTop">Back to Top &uarr;</a>
         </div>
       </div>
     </div>
@@ -1921,11 +2008,12 @@
   <!-- Mobile Quick-Join Bar (Appears After Scrolling Past Hero, Hides Inside #join) -->
   <div class="mobile-join-bar" id="mobile-join-bar" aria-hidden="true">
     <span class="mobile-join-bar__text">#buybackafrica</span>
-    <a href="#join" class="btn btn--primary btn--sm">Join the Movement</a>
+    <a href="#join" class="btn btn--primary btn--sm" data-i18n="nav.mobileJoin">Join the Movement</a>
   </div>
 
   <!-- Modular Scripts -->
-  <script src="js/account.js" defer></script>
-  <script src="js/main.js" defer></script>
+  <script src="/js/i18n.js" defer></script>
+  <script src="/js/account.js" defer></script>
+  <script src="/js/main.js" defer></script>
 </body>
 </html>

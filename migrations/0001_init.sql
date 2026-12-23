@@ -14,6 +14,7 @@ CREATE TABLE IF NOT EXISTS accounts (
   age INTEGER,
   gender TEXT,
   occupation TEXT,
+  preferred_language TEXT NOT NULL DEFAULT 'en',
   is_african_descent INTEGER NOT NULL DEFAULT 0,
   agrees_africa_must_be_defended INTEGER NOT NULL DEFAULT 1,
   email_verified INTEGER NOT NULL DEFAULT 0,

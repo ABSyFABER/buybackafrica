@@ -26,6 +26,13 @@ import {
   PROPOSAL_SECTORS,
   checkNonPoliticalPolicy,
 } from './lib/policy.js';
+import {
+  detectRequestLanguage,
+  extractPathLanguage,
+  loadLocaleDict,
+  localizeHtmlResponse,
+  normalizeLanguage,
+} from './lib/i18n.js';
 
 const SESSION_COOKIE_NAME = 'bba_session';
 const SESSION_TTL_SECONDS = 60 * 60 * 24 * 30; // 30 days
@@ -242,7 +249,12 @@ async function createSession(env, accountId) {
   return { sessionId, rawToken, expiresAt };
 }
 
-async function issueEmailVerification(request, env, account) {
+function isMissingPreferredLanguageColumn(err) {
+  const msg = String(err instanceof Error ? err.message : err || '');
+  return /no such column/i.test(msg) && /preferred_language/i.test(msg);
+}
+
+async function issueEmailVerification(request, env, account, languageOverride) {
   const verificationId = crypto.randomUUID();
   const rawToken = generateSecureToken(24);
   const rawCode = generateSixDigitCode();
@@ -270,8 +282,15 @@ async function issueEmailVerification(request, env, account) {
     .bind(verificationId, account.id, tokenHash, codeHash, expiresAt, now.toISOString())
     .run();
 
+  const emailLanguage =
+    normalizeLanguage(languageOverride) ||
+    normalizeLanguage(account.preferred_language) ||
+    detectRequestLanguage(request) ||
+    'en';
+
   const origin = getRequestOrigin(request, env);
-  const verificationUrl = `${origin}/?verify=${encodeURIComponent(rawToken)}#join`;
+  const langPath = emailLanguage === 'en' ? '/' : `/${emailLanguage}`;
+  const verificationUrl = `${origin}${langPath}?verify=${encodeURIComponent(rawToken)}#join`;
 
   const delivery = await sendVerificationEmail(env, {
     email: account.email,
@@ -279,10 +298,12 @@ async function issueEmailVerification(request, env, account) {
     memberId: account.member_id,
     verificationUrl,
     verificationCode: rawCode,
+    language: emailLanguage,
   });
 
   return {
     delivery,
+    language: emailLanguage,
     expiresAt,
     // Only expose preview verification details when no real email provider secret is configured.
     verificationPreview:
@@ -308,6 +329,7 @@ async function handleRegister(request, env, ctx) {
   const gender = normalizeGender(body.gender);
   const occupation = String(body.occupation || '').trim();
   const agreesAfricaMustBeDefended = body.agreesAfricaMustBeDefended === true;
+  const preferredLanguage = detectRequestLanguage(request, body.language);
 
   if (fullName.length < 2 || fullName.length > 120) {
     return jsonResponse({ ok: false, field: 'fullName', error: 'Please enter your full name (2–120 characters).' }, 400);
@@ -366,14 +388,26 @@ async function handleRegister(request, env, ctx) {
   let account;
 
   if (existing) {
-    await env.DB.prepare(
-      `UPDATE accounts
-       SET full_name = ?, password_hash = ?, country = ?, age = ?, gender = ?, occupation = ?,
-           agrees_africa_must_be_defended = 1, updated_at = ?
-       WHERE id = ?`
-    )
-      .bind(fullName, passwordHash, country, age, gender, occupation, nowIso, existing.id)
-      .run();
+    try {
+      await env.DB.prepare(
+        `UPDATE accounts
+         SET full_name = ?, password_hash = ?, country = ?, age = ?, gender = ?, occupation = ?,
+             preferred_language = ?, agrees_africa_must_be_defended = 1, updated_at = ?
+         WHERE id = ?`
+      )
+        .bind(fullName, passwordHash, country, age, gender, occupation, preferredLanguage, nowIso, existing.id)
+        .run();
+    } catch (err) {
+      if (!isMissingPreferredLanguageColumn(err)) throw err;
+      await env.DB.prepare(
+        `UPDATE accounts
+         SET full_name = ?, password_hash = ?, country = ?, age = ?, gender = ?, occupation = ?,
+             agrees_africa_must_be_defended = 1, updated_at = ?
+         WHERE id = ?`
+      )
+        .bind(fullName, passwordHash, country, age, gender, occupation, nowIso, existing.id)
+        .run();
+    }
 
     account = {
       ...existing,
@@ -382,32 +416,58 @@ async function handleRegister(request, env, ctx) {
       age,
       gender,
       occupation,
+      preferred_language: preferredLanguage,
       agrees_africa_must_be_defended: 1,
     };
   } else {
     const accountId = crypto.randomUUID();
     const memberId = generatePrefixedCode('BBA', 6);
 
-    await env.DB.prepare(
-      `INSERT INTO accounts (
-         id, member_id, full_name, email, password_hash, country, age, gender, occupation,
-         is_african_descent, agrees_africa_must_be_defended, email_verified, created_at, updated_at
-       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 1, 0, ?, ?)`
-    )
-      .bind(
-        accountId,
-        memberId,
-        fullName,
-        email,
-        passwordHash,
-        country,
-        age,
-        gender,
-        occupation,
-        nowIso,
-        nowIso
+    try {
+      await env.DB.prepare(
+        `INSERT INTO accounts (
+           id, member_id, full_name, email, password_hash, country, age, gender, occupation,
+           preferred_language, is_african_descent, agrees_africa_must_be_defended, email_verified, created_at, updated_at
+         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 1, 0, ?, ?)`
       )
-      .run();
+        .bind(
+          accountId,
+          memberId,
+          fullName,
+          email,
+          passwordHash,
+          country,
+          age,
+          gender,
+          occupation,
+          preferredLanguage,
+          nowIso,
+          nowIso
+        )
+        .run();
+    } catch (err) {
+      if (!isMissingPreferredLanguageColumn(err)) throw err;
+      await env.DB.prepare(
+        `INSERT INTO accounts (
+           id, member_id, full_name, email, password_hash, country, age, gender, occupation,
+           is_african_descent, agrees_africa_must_be_defended, email_verified, created_at, updated_at
+         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 1, 0, ?, ?)`
+      )
+        .bind(
+          accountId,
+          memberId,
+          fullName,
+          email,
+          passwordHash,
+          country,
+          age,
+          gender,
+          occupation,
+          nowIso,
+          nowIso
+        )
+        .run();
+    }
 
     account = {
       id: accountId,
@@ -418,6 +478,7 @@ async function handleRegister(request, env, ctx) {
       age,
       gender,
       occupation,
+      preferred_language: preferredLanguage,
       agrees_africa_must_be_defended: 1,
       email_verified: 0,
       email_verified_at: null,
@@ -425,7 +486,7 @@ async function handleRegister(request, env, ctx) {
     };
   }
 
-  const verification = await issueEmailVerification(request, env, account);
+  const verification = await issueEmailVerification(request, env, account, preferredLanguage);
 
   const origin = getRequestOrigin(request, env);
   const adminNotificationPromise = sendAdminRegistrationNotification(env, {
@@ -461,6 +522,7 @@ async function handleRegister(request, env, ctx) {
       event: 'account_registered_pending_verification',
       memberId: account.member_id,
       country: account.country,
+      language: preferredLanguage,
       deliveryMode: verification.delivery.mode,
     })
   );
@@ -473,6 +535,7 @@ async function handleRegister(request, env, ctx) {
       email: account.email,
       fullName: account.full_name,
       country: account.country,
+      language: preferredLanguage,
       deliveryMode: verification.delivery.mode,
       deliveryProvider: verification.delivery.provider,
       expiresAt: verification.expiresAt,
@@ -606,12 +669,25 @@ async function handleResendVerification(request, env) {
     return jsonResponse({ ok: false, error: 'Please enter a valid email address.' }, 400);
   }
 
-  const account = await env.DB.prepare(
-    `SELECT id, member_id, full_name, email, country, agrees_africa_must_be_defended, email_verified
-     FROM accounts WHERE email = ? LIMIT 1`
-  )
-    .bind(email)
-    .first();
+  let account;
+  try {
+    account = await env.DB.prepare(
+      `SELECT id, member_id, full_name, email, country, preferred_language,
+              agrees_africa_must_be_defended, email_verified
+       FROM accounts WHERE email = ? LIMIT 1`
+    )
+      .bind(email)
+      .first();
+  } catch (err) {
+    if (!isMissingPreferredLanguageColumn(err)) throw err;
+    account = await env.DB.prepare(
+      `SELECT id, member_id, full_name, email, country,
+              agrees_africa_must_be_defended, email_verified
+       FROM accounts WHERE email = ? LIMIT 1`
+    )
+      .bind(email)
+      .first();
+  }
 
   if (!account) {
     return jsonResponse(
@@ -658,11 +734,14 @@ async function handleResendVerification(request, env) {
     }
   }
 
-  const verification = await issueEmailVerification(request, env, account);
+  const explicitLang = normalizeLanguage(parsed.data.language);
+  const resendLanguage = explicitLang || normalizeLanguage(account.preferred_language) || detectRequestLanguage(request);
+  const verification = await issueEmailVerification(request, env, account, resendLanguage);
 
   return jsonResponse({
     ok: true,
     email: account.email,
+    language: verification.language,
     deliveryMode: verification.delivery.mode,
     deliveryProvider: verification.delivery.provider,
     expiresAt: verification.expiresAt,
@@ -1406,8 +1485,41 @@ export default {
       }
     }
 
-    // Serve static assets for all non-API requests
+    // Edge-localized landing page routes (/fr, /sw, /de, /it or /?lang=<lang>)
+    // Admin (/admin) and English (/) without ?lang= pass directly through to static assets.
     if (env?.ASSETS && typeof env.ASSETS.fetch === 'function') {
+      if (request.method === 'GET' || request.method === 'HEAD') {
+        const pathLang = extractPathLanguage(pathname);
+        const queryLang = pathname === '/' ? normalizeLanguage(url.searchParams.get('lang')) : null;
+        const targetLang = pathLang || (queryLang && queryLang !== 'en' ? queryLang : null);
+
+        if (targetLang) {
+          const indexUrl = new URL('/', request.url);
+          const assetRes = await env.ASSETS.fetch(
+            new Request(indexUrl.toString(), {
+              method: 'GET',
+              headers: { Accept: 'text/html' },
+            })
+          );
+          if (assetRes.ok) {
+            const dict = await loadLocaleDict(env, request.url, targetLang);
+            if (dict) {
+              const origin = getRequestOrigin(request, env);
+              const localizedRes = await localizeHtmlResponse(assetRes, dict, targetLang, origin);
+              if (request.method === 'HEAD') {
+                return new Response(null, {
+                  status: localizedRes.status,
+                  statusText: localizedRes.statusText,
+                  headers: localizedRes.headers,
+                });
+              }
+              return localizedRes;
+            }
+          }
+          return assetRes;
+        }
+      }
+
       return env.ASSETS.fetch(request);
     }
 
