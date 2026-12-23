@@ -1949,6 +1949,64 @@ ol {
   min-height: 1.1em;
 }
 
+.form-hint {
+  font-size: 0.74rem;
+  font-weight: 400;
+  color: var(--color-text-muted);
+  line-height: 1.4;
+  min-height: 1.1em;
+}
+
+.form-input--date {
+  min-height: 3.15rem;
+}
+
+.form-output--age {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 3.15rem;
+  padding: 0.92rem 1rem;
+  background-color: #141414;
+  border: 1px solid var(--color-border-hairline);
+  border-radius: var(--radius-none);
+  color: var(--color-text-muted);
+  font-size: 0.95rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  cursor: default;
+  user-select: none;
+}
+
+.form-output--age.has-value {
+  border-color: rgba(212, 169, 56, 0.5);
+  color: var(--color-gold);
+  font-weight: 700;
+}
+
+.newsletter-optin-group {
+  border: 1px solid var(--color-border-hairline);
+  background-color: rgba(255, 255, 255, 0.02);
+  padding: 1rem 1.1rem;
+  margin: 0;
+  display: grid;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+.newsletter-optin-group legend {
+  padding-inline: 0.35rem;
+  margin-left: -0.35rem;
+}
+
+.newsletter-optin-group__desc {
+  font-size: 0.78rem;
+  font-weight: 300;
+  color: var(--color-text-muted);
+  line-height: 1.5;
+  margin: 0 0 0.2rem 0;
+}
+
 .form-checkbox {
   display: flex;
   align-items: flex-start;

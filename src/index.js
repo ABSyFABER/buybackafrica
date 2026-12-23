@@ -44,15 +44,55 @@ const MAX_JSON_BYTES = 32 * 1024; // 32 KB
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const ALLOWED_GENDERS = new Set(['male', 'female', 'prefer_not_to_say']);
 
-function parseAge(value) {
-  if (value === undefined || value === null || String(value).trim() === '') {
+const BIRTHDAY_REGEX = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+export function calculateAgeFromBirthday(birthday, referenceDate = new Date()) {
+  const match = BIRTHDAY_REGEX.exec(String(birthday || '').trim());
+  if (!match) return null;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const dt = new Date(Date.UTC(year, month - 1, day));
+  if (
+    dt.getUTCFullYear() !== year ||
+    dt.getUTCMonth() !== month - 1 ||
+    dt.getUTCDate() !== day
+  ) {
     return null;
   }
-  const n = Number(value);
-  if (!Number.isInteger(n) || n < 13 || n > 120) {
-    return Number.NaN;
+  let age = referenceDate.getUTCFullYear() - year;
+  const refMonth = referenceDate.getUTCMonth() + 1;
+  const refDay = referenceDate.getUTCDate();
+  if (refMonth < month || (refMonth === month && refDay < day)) {
+    age -= 1;
   }
-  return n;
+  return age;
+}
+
+export function parseBirthday(value, referenceDate = new Date()) {
+  if (value === undefined || value === null || String(value).trim() === '') {
+    return { birthday: null, age: null, valid: false };
+  }
+  const raw = String(value).trim();
+  const age = calculateAgeFromBirthday(raw, referenceDate);
+  if (age === null || !Number.isInteger(age) || age < 13 || age > 120) {
+    return { birthday: raw, age: Number.NaN, valid: false };
+  }
+  return { birthday: raw, age, valid: true };
+}
+
+function resolveAccountAge(row, referenceDate = new Date()) {
+  if (row && row.birthday) {
+    const computed = calculateAgeFromBirthday(row.birthday, referenceDate);
+    if (computed !== null && Number.isInteger(computed) && computed >= 0 && computed <= 150) {
+      return computed;
+    }
+  }
+  if (row && row.age !== undefined && row.age !== null && row.age !== '') {
+    const n = Number(row.age);
+    if (Number.isFinite(n)) return n;
+  }
+  return null;
 }
 
 function normalizeGender(value) {
@@ -181,9 +221,12 @@ function serializeAccount(row) {
     fullName: row.full_name,
     email: row.email,
     country: row.country,
-    age: row.age !== undefined && row.age !== null ? Number(row.age) : null,
+    birthday: row.birthday || null,
+    age: resolveAccountAge(row),
     gender: row.gender || null,
     occupation: row.occupation || null,
+    newsletterBuybackAfrica: Boolean(row.newsletter_buybackafrica),
+    newsletterAbsyFaber: Boolean(row.newsletter_absyfaber),
     agreesAfricaMustBeDefended: Boolean(row.agrees_africa_must_be_defended ?? 1),
     emailVerified: Boolean(row.email_verified),
     emailVerifiedAt: row.email_verified_at || null,
@@ -218,7 +261,8 @@ async function getAuthenticatedAccount(request, env) {
   const nowIso = new Date().toISOString();
 
   const row = await env.DB.prepare(
-    `SELECT a.id, a.member_id, a.full_name, a.email, a.country, a.age, a.gender, a.occupation,
+    `SELECT a.id, a.member_id, a.full_name, a.email, a.country, a.birthday, a.age, a.gender, a.occupation,
+            a.newsletter_buybackafrica, a.newsletter_absyfaber,
             a.agrees_africa_must_be_defended, a.email_verified, a.email_verified_at,
             a.created_at, s.id AS session_id
      FROM sessions s
@@ -325,9 +369,11 @@ async function handleRegister(request, env, ctx) {
   const email = String(body.email || '').trim().toLowerCase();
   const password = String(body.password || '');
   const country = String(body.country || '').trim();
-  const age = parseAge(body.age);
+  const parsedBirthday = parseBirthday(body.birthday);
   const gender = normalizeGender(body.gender);
   const occupation = String(body.occupation || '').trim();
+  const newsletterBuybackAfrica = body.newsletterBuybackAfrica === true;
+  const newsletterAbsyFaber = body.newsletterAbsyFaber === true;
   const agreesAfricaMustBeDefended = body.agreesAfricaMustBeDefended === true;
   const preferredLanguage = detectRequestLanguage(request, body.language);
 
@@ -343,9 +389,13 @@ async function handleRegister(request, env, ctx) {
   if (country.length < 2 || country.length > 100) {
     return jsonResponse({ ok: false, field: 'country', error: 'Please select your country.' }, 400);
   }
-  if (age === null || Number.isNaN(age)) {
-    return jsonResponse({ ok: false, field: 'age', error: 'Please enter a valid age (13–120).' }, 400);
+  if (!parsedBirthday.valid) {
+    return jsonResponse(
+      { ok: false, field: 'birthday', error: 'Please enter a valid birthday (age must be 13–120).' },
+      400
+    );
   }
+  const { birthday, age } = parsedBirthday;
   if (!gender) {
     return jsonResponse({ ok: false, field: 'gender', error: 'Please select male, female, or prefer not to say.' }, 400);
   }
@@ -364,7 +414,8 @@ async function handleRegister(request, env, ctx) {
   }
 
   const existing = await env.DB.prepare(
-    `SELECT id, member_id, full_name, email, country, age, gender, occupation,
+    `SELECT id, member_id, full_name, email, country, birthday, age, gender, occupation,
+            newsletter_buybackafrica, newsletter_absyfaber,
             agrees_africa_must_be_defended, email_verified, created_at
      FROM accounts WHERE email = ? LIMIT 1`
   )
@@ -385,27 +436,56 @@ async function handleRegister(request, env, ctx) {
 
   const passwordHash = await hashPassword(password);
   const nowIso = new Date().toISOString();
+  const newsletterBbaInt = newsletterBuybackAfrica ? 1 : 0;
+  const newsletterAbsyInt = newsletterAbsyFaber ? 1 : 0;
   let account;
 
   if (existing) {
     try {
       await env.DB.prepare(
         `UPDATE accounts
-         SET full_name = ?, password_hash = ?, country = ?, age = ?, gender = ?, occupation = ?,
+         SET full_name = ?, password_hash = ?, country = ?, birthday = ?, age = ?, gender = ?, occupation = ?,
+             newsletter_buybackafrica = ?, newsletter_absyfaber = ?,
              preferred_language = ?, agrees_africa_must_be_defended = 1, updated_at = ?
          WHERE id = ?`
       )
-        .bind(fullName, passwordHash, country, age, gender, occupation, preferredLanguage, nowIso, existing.id)
+        .bind(
+          fullName,
+          passwordHash,
+          country,
+          birthday,
+          age,
+          gender,
+          occupation,
+          newsletterBbaInt,
+          newsletterAbsyInt,
+          preferredLanguage,
+          nowIso,
+          existing.id
+        )
         .run();
     } catch (err) {
       if (!isMissingPreferredLanguageColumn(err)) throw err;
       await env.DB.prepare(
         `UPDATE accounts
-         SET full_name = ?, password_hash = ?, country = ?, age = ?, gender = ?, occupation = ?,
+         SET full_name = ?, password_hash = ?, country = ?, birthday = ?, age = ?, gender = ?, occupation = ?,
+             newsletter_buybackafrica = ?, newsletter_absyfaber = ?,
              agrees_africa_must_be_defended = 1, updated_at = ?
          WHERE id = ?`
       )
-        .bind(fullName, passwordHash, country, age, gender, occupation, nowIso, existing.id)
+        .bind(
+          fullName,
+          passwordHash,
+          country,
+          birthday,
+          age,
+          gender,
+          occupation,
+          newsletterBbaInt,
+          newsletterAbsyInt,
+          nowIso,
+          existing.id
+        )
         .run();
     }
 
@@ -413,9 +493,12 @@ async function handleRegister(request, env, ctx) {
       ...existing,
       full_name: fullName,
       country,
+      birthday,
       age,
       gender,
       occupation,
+      newsletter_buybackafrica: newsletterBbaInt,
+      newsletter_absyfaber: newsletterAbsyInt,
       preferred_language: preferredLanguage,
       agrees_africa_must_be_defended: 1,
     };
@@ -426,9 +509,10 @@ async function handleRegister(request, env, ctx) {
     try {
       await env.DB.prepare(
         `INSERT INTO accounts (
-           id, member_id, full_name, email, password_hash, country, age, gender, occupation,
+           id, member_id, full_name, email, password_hash, country, birthday, age, gender, occupation,
+           newsletter_buybackafrica, newsletter_absyfaber,
            preferred_language, is_african_descent, agrees_africa_must_be_defended, email_verified, created_at, updated_at
-         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 1, 0, ?, ?)`
+         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 1, 0, ?, ?)`
       )
         .bind(
           accountId,
@@ -437,9 +521,12 @@ async function handleRegister(request, env, ctx) {
           email,
           passwordHash,
           country,
+          birthday,
           age,
           gender,
           occupation,
+          newsletterBbaInt,
+          newsletterAbsyInt,
           preferredLanguage,
           nowIso,
           nowIso
@@ -449,9 +536,10 @@ async function handleRegister(request, env, ctx) {
       if (!isMissingPreferredLanguageColumn(err)) throw err;
       await env.DB.prepare(
         `INSERT INTO accounts (
-           id, member_id, full_name, email, password_hash, country, age, gender, occupation,
+           id, member_id, full_name, email, password_hash, country, birthday, age, gender, occupation,
+           newsletter_buybackafrica, newsletter_absyfaber,
            is_african_descent, agrees_africa_must_be_defended, email_verified, created_at, updated_at
-         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 1, 0, ?, ?)`
+         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 1, 0, ?, ?)`
       )
         .bind(
           accountId,
@@ -460,9 +548,12 @@ async function handleRegister(request, env, ctx) {
           email,
           passwordHash,
           country,
+          birthday,
           age,
           gender,
           occupation,
+          newsletterBbaInt,
+          newsletterAbsyInt,
           nowIso,
           nowIso
         )
@@ -475,9 +566,12 @@ async function handleRegister(request, env, ctx) {
       full_name: fullName,
       email,
       country,
+      birthday,
       age,
       gender,
       occupation,
+      newsletter_buybackafrica: newsletterBbaInt,
+      newsletter_absyfaber: newsletterAbsyInt,
       preferred_language: preferredLanguage,
       agrees_africa_must_be_defended: 1,
       email_verified: 0,
@@ -494,9 +588,12 @@ async function handleRegister(request, env, ctx) {
     fullName: account.full_name,
     email: account.email,
     country: account.country,
+    birthday: account.birthday,
     age: account.age,
     gender: account.gender,
     occupation: account.occupation,
+    newsletterBuybackAfrica,
+    newsletterAbsyFaber,
     agreesAfricaMustBeDefended: Boolean(account.agrees_africa_must_be_defended),
     createdAt: account.created_at,
     isUpdate: Boolean(existing),
@@ -561,7 +658,8 @@ async function handleVerifyEmail(request, env) {
     const tokenHash = await sha256Hex(rawToken);
     record = await env.DB.prepare(
       `SELECT v.id AS verification_id, v.account_id, v.expires_at, v.consumed_at,
-              a.id, a.member_id, a.full_name, a.email, a.country, a.age, a.gender, a.occupation,
+              a.id, a.member_id, a.full_name, a.email, a.country, a.birthday, a.age, a.gender, a.occupation,
+              a.newsletter_buybackafrica, a.newsletter_absyfaber,
               a.agrees_africa_must_be_defended, a.email_verified, a.email_verified_at, a.created_at
        FROM email_verifications v
        INNER JOIN accounts a ON a.id = v.account_id
@@ -580,7 +678,8 @@ async function handleVerifyEmail(request, env) {
     const codeHash = await sha256Hex(rawCode);
     record = await env.DB.prepare(
       `SELECT v.id AS verification_id, v.account_id, v.expires_at, v.consumed_at,
-              a.id, a.member_id, a.full_name, a.email, a.country, a.age, a.gender, a.occupation,
+              a.id, a.member_id, a.full_name, a.email, a.country, a.birthday, a.age, a.gender, a.occupation,
+              a.newsletter_buybackafrica, a.newsletter_absyfaber,
               a.agrees_africa_must_be_defended, a.email_verified, a.email_verified_at, a.created_at
        FROM email_verifications v
        INNER JOIN accounts a ON a.id = v.account_id
@@ -762,7 +861,8 @@ async function handleLogin(request, env) {
   }
 
   const account = await env.DB.prepare(
-    `SELECT id, member_id, full_name, email, password_hash, country, age, gender, occupation,
+    `SELECT id, member_id, full_name, email, password_hash, country, birthday, age, gender, occupation,
+            newsletter_buybackafrica, newsletter_absyfaber,
             agrees_africa_must_be_defended, email_verified, email_verified_at, created_at
      FROM accounts WHERE email = ? LIMIT 1`
   )
@@ -1090,16 +1190,28 @@ async function handleUpdateProfile(request, env) {
 
   const body = parsed.data;
   const country = String(body.country ?? account.country ?? '').trim();
-  const age = parseAge(body.age);
+  const parsedBirthday = parseBirthday(body.birthday);
   const gender = normalizeGender(body.gender);
   const occupation = String(body.occupation || '').trim();
+  const newsletterBuybackAfrica =
+    body.newsletterBuybackAfrica !== undefined
+      ? body.newsletterBuybackAfrica === true
+      : Boolean(account.newsletter_buybackafrica);
+  const newsletterAbsyFaber =
+    body.newsletterAbsyFaber !== undefined
+      ? body.newsletterAbsyFaber === true
+      : Boolean(account.newsletter_absyfaber);
 
   if (country.length < 2 || country.length > 100) {
     return jsonResponse({ ok: false, field: 'country', error: 'Please select your country.' }, 400);
   }
-  if (age === null || Number.isNaN(age)) {
-    return jsonResponse({ ok: false, field: 'age', error: 'Please enter a valid age (13–120).' }, 400);
+  if (!parsedBirthday.valid) {
+    return jsonResponse(
+      { ok: false, field: 'birthday', error: 'Please enter a valid birthday (age must be 13–120).' },
+      400
+    );
   }
+  const { birthday, age } = parsedBirthday;
   if (!gender) {
     return jsonResponse({ ok: false, field: 'gender', error: 'Please select male, female, or prefer not to say.' }, 400);
   }
@@ -1108,20 +1220,27 @@ async function handleUpdateProfile(request, env) {
   }
 
   const nowIso = new Date().toISOString();
+  const newsletterBbaInt = newsletterBuybackAfrica ? 1 : 0;
+  const newsletterAbsyInt = newsletterAbsyFaber ? 1 : 0;
+
   await env.DB.prepare(
     `UPDATE accounts
-     SET country = ?, age = ?, gender = ?, occupation = ?, updated_at = ?
+     SET country = ?, birthday = ?, age = ?, gender = ?, occupation = ?,
+         newsletter_buybackafrica = ?, newsletter_absyfaber = ?, updated_at = ?
      WHERE id = ?`
   )
-    .bind(country, age, gender, occupation, nowIso, account.id)
+    .bind(country, birthday, age, gender, occupation, newsletterBbaInt, newsletterAbsyInt, nowIso, account.id)
     .run();
 
   const updated = serializeAccount({
     ...account,
     country,
+    birthday,
     age,
     gender,
     occupation,
+    newsletter_buybackafrica: newsletterBbaInt,
+    newsletter_absyfaber: newsletterAbsyInt,
   });
 
   return jsonResponse({
@@ -1236,7 +1355,8 @@ async function handleAdminOverview(request, env) {
 
   const [accountsRes, proposalsRes] = await Promise.all([
     env.DB.prepare(
-      `SELECT a.id, a.member_id, a.full_name, a.email, a.country, a.age, a.gender, a.occupation,
+      `SELECT a.id, a.member_id, a.full_name, a.email, a.country, a.birthday, a.age, a.gender, a.occupation,
+              a.newsletter_buybackafrica, a.newsletter_absyfaber,
               a.email_verified, a.email_verified_at, a.created_at,
               COUNT(p.id) AS proposal_count
        FROM accounts a
@@ -1265,6 +1385,8 @@ async function handleAdminOverview(request, env) {
   let maleCount = 0;
   let femaleCount = 0;
   let otherGenderCount = 0;
+  let newsletterBuybackAfricaCount = 0;
+  let newsletterAbsyFaberCount = 0;
   const ages = [];
   const countryMap = new Map();
   const occupationMap = new Map();
@@ -1273,13 +1395,15 @@ async function handleAdminOverview(request, env) {
 
   for (const row of rows) {
     if (row.email_verified === 1) verifiedMembers += 1;
+    if (row.newsletter_buybackafrica) newsletterBuybackAfricaCount += 1;
+    if (row.newsletter_absyfaber) newsletterAbsyFaberCount += 1;
 
     const g = String(row.gender || '').toLowerCase();
     if (g === 'male') maleCount += 1;
     else if (g === 'female') femaleCount += 1;
     else otherGenderCount += 1;
 
-    const ageVal = row.age !== null && row.age !== undefined ? Number(row.age) : null;
+    const ageVal = resolveAccountAge(row);
     if (ageVal !== null && Number.isFinite(ageVal)) {
       ages.push(ageVal);
     }
@@ -1336,9 +1460,12 @@ async function handleAdminOverview(request, env) {
     fullName: row.full_name,
     email: row.email,
     country: row.country,
-    age: row.age !== null && row.age !== undefined ? Number(row.age) : null,
+    birthday: row.birthday || null,
+    age: resolveAccountAge(row),
     gender: row.gender || null,
     occupation: row.occupation || null,
+    newsletterBuybackAfrica: Boolean(row.newsletter_buybackafrica),
+    newsletterAbsyFaber: Boolean(row.newsletter_absyfaber),
     emailVerified: Boolean(row.email_verified),
     proposalCount: Number(row.proposal_count || 0),
     createdAt: row.created_at,
@@ -1382,6 +1509,10 @@ async function handleAdminOverview(request, env) {
       medianAge,
       minAge: ages.length > 0 ? ages[0] : null,
       maxAge: ages.length > 0 ? ages[ages.length - 1] : null,
+      newsletterBuybackAfricaCount,
+      newsletterBuybackAfricaPct: pctOf(newsletterBuybackAfricaCount, totalMembers),
+      newsletterAbsyFaberCount,
+      newsletterAbsyFaberPct: pctOf(newsletterAbsyFaberCount, totalMembers),
       totalProposals: proposals.length,
     },
     byCountry,
@@ -1391,6 +1522,38 @@ async function handleAdminOverview(request, env) {
     members,
     proposals,
   });
+}
+
+const verifiedProfileSchemaDbs = new WeakSet();
+
+async function ensureProfileSchema(env) {
+  if (!env?.DB || verifiedProfileSchemaDbs.has(env.DB)) return;
+  try {
+    const { results } = await env.DB.prepare(`PRAGMA table_info(accounts)`).all();
+    const existing = new Set((results || []).map((col) => String(col.name || '').toLowerCase()));
+    const missing = [
+      ['birthday', 'ALTER TABLE accounts ADD COLUMN birthday TEXT'],
+      ['newsletter_buybackafrica', 'ALTER TABLE accounts ADD COLUMN newsletter_buybackafrica INTEGER NOT NULL DEFAULT 0'],
+      ['newsletter_absyfaber', 'ALTER TABLE accounts ADD COLUMN newsletter_absyfaber INTEGER NOT NULL DEFAULT 0'],
+    ].filter(([colName]) => !existing.has(colName));
+
+    for (const [, sql] of missing) {
+      try {
+        await env.DB.prepare(sql).run();
+      } catch (err) {
+        const msg = String(err instanceof Error ? err.message : err || '');
+        if (!/duplicate column name/i.test(msg)) throw err;
+      }
+    }
+    verifiedProfileSchemaDbs.add(env.DB);
+  } catch (err) {
+    console.error(
+      JSON.stringify({
+        event: 'profile_schema_check_failed',
+        error: err instanceof Error ? err.message : String(err),
+      })
+    );
+  }
 }
 
 export default {
@@ -1410,6 +1573,8 @@ export default {
             emailFromConfigured: emailStatus.fromConfigured,
           });
         }
+
+        await ensureProfileSchema(env);
 
         if (pathname === '/api/auth/register' && request.method === 'POST') {
           return await handleRegister(request, env, ctx);

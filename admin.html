@@ -132,6 +132,12 @@
             <span class="kpi-card__num" id="kpi-total-proposals">0</span>
             <span class="kpi-card__sub">Non-political actions</span>
           </article>
+
+          <article class="kpi-card">
+            <span class="kpi-card__label">Newsletters</span>
+            <span class="kpi-card__num" id="kpi-newsletter-bba">0</span>
+            <span class="kpi-card__sub" id="kpi-newsletter-sub">#buybackafrica · 0 A-B-Sy FABER</span>
+          </article>
         </div>
 
         <!-- Admin Section Tabs -->
@@ -234,6 +240,12 @@
                 <option value="verified">Email Confirmed</option>
                 <option value="pending">Pending Confirmation</option>
               </select>
+              <select class="form-select admin-filter-select" id="member-newsletter-filter" aria-label="Filter by newsletter opt-in">
+                <option value="all">All Newsletters</option>
+                <option value="bba">#buybackafrica Newsletter</option>
+                <option value="absy">A-B-Sy FABER Consulting</option>
+                <option value="both">Both Newsletters</option>
+              </select>
             </div>
 
             <div class="table-wrap">
@@ -247,13 +259,14 @@
                     <th>Age</th>
                     <th>Gender</th>
                     <th>What They Do</th>
+                    <th>Newsletters</th>
                     <th>Status</th>
                     <th>Joined</th>
                   </tr>
                 </thead>
                 <tbody id="member-table-body">
                   <tr>
-                    <td colspan="9" class="table-empty">No members registered yet.</td>
+                    <td colspan="10" class="table-empty">No members registered yet.</td>
                   </tr>
                 </tbody>
               </table>

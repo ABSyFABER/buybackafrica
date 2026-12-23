@@ -33,6 +33,8 @@
   const kpiAvgAge = document.getElementById('kpi-avg-age');
   const kpiAgeRange = document.getElementById('kpi-age-range');
   const kpiTotalProposals = document.getElementById('kpi-total-proposals');
+  const kpiNewsletterBba = document.getElementById('kpi-newsletter-bba');
+  const kpiNewsletterSub = document.getElementById('kpi-newsletter-sub');
   const tabProposalsCount = document.getElementById('admin-tab-proposals-count');
 
   // Chart containers
@@ -54,6 +56,7 @@
   const memberCountryFilter = document.getElementById('member-country-filter');
   const memberGenderFilter = document.getElementById('member-gender-filter');
   const memberStatusFilter = document.getElementById('member-status-filter');
+  const memberNewsletterFilter = document.getElementById('member-newsletter-filter');
   const memberTableBody = document.getElementById('member-table-body');
   const directoryCountPill = document.getElementById('directory-count-pill');
 
@@ -167,12 +170,20 @@
     });
   }
 
+  function formatNewsletters(m) {
+    const list = [];
+    if (m.newsletterBuybackAfrica) list.push('#buybackafrica');
+    if (m.newsletterAbsyFaber) list.push('A-B-Sy FABER');
+    return list.length > 0 ? list.join(', ') : '—';
+  }
+
   function getFilteredMembers() {
     const members = state.overview?.members || [];
     const q = (memberSearchInput?.value || '').trim().toLowerCase();
     const country = memberCountryFilter?.value || 'all';
     const gender = memberGenderFilter?.value || 'all';
     const status = memberStatusFilter?.value || 'all';
+    const newsletter = memberNewsletterFilter?.value || 'all';
 
     return members.filter((m) => {
       if (country !== 'all' && m.country !== country) return false;
@@ -181,6 +192,9 @@
       if (gender === 'other' && (m.gender === 'male' || m.gender === 'female')) return false;
       if (status === 'verified' && !m.emailVerified) return false;
       if (status === 'pending' && m.emailVerified) return false;
+      if (newsletter === 'bba' && !m.newsletterBuybackAfrica) return false;
+      if (newsletter === 'absy' && !m.newsletterAbsyFaber) return false;
+      if (newsletter === 'both' && !(m.newsletterBuybackAfrica && m.newsletterAbsyFaber)) return false;
       if (q) {
         const hay = [m.memberId, m.fullName, m.email, m.country, m.occupation || '']
           .join(' ')
@@ -200,7 +214,7 @@
     if (filtered.length === 0) {
       const tr = document.createElement('tr');
       const td = document.createElement('td');
-      td.colSpan = 9;
+      td.colSpan = 10;
       td.className = 'table-empty';
       td.textContent = 'No members match the current filter.';
       tr.appendChild(td);
@@ -216,14 +230,16 @@
         { text: m.fullName, cls: 'td-strong' },
         { text: m.email },
         { text: m.country || '—', cls: 'td-strong' },
-        { text: m.age !== null && m.age !== undefined ? String(m.age) : '—' },
+        { text: m.age !== null && m.age !== undefined ? String(m.age) : '—', title: m.birthday ? `Birthday: ${m.birthday}` : '' },
         { text: formatGender(m.gender) },
         { text: m.occupation || '—' },
+        { text: formatNewsletters(m) },
       ];
 
       cells.forEach((c) => {
         const td = document.createElement('td');
         if (c.cls) td.className = c.cls;
+        if (c.title) td.title = c.title;
         td.textContent = c.text;
         tr.appendChild(td);
       });
@@ -391,6 +407,10 @@
           : 'No ages recorded yet';
     }
     if (kpiTotalProposals) kpiTotalProposals.textContent = String(s.totalProposals ?? 0);
+    if (kpiNewsletterBba) kpiNewsletterBba.textContent = String(s.newsletterBuybackAfricaCount ?? 0);
+    if (kpiNewsletterSub) {
+      kpiNewsletterSub.textContent = `#buybackafrica · ${s.newsletterAbsyFaberCount ?? 0} A-B-Sy FABER`;
+    }
     if (tabProposalsCount) tabProposalsCount.textContent = String(s.totalProposals ?? 0);
 
     // Gender stacked ratio bar
@@ -494,7 +514,21 @@
 
   function exportMembersCsv() {
     const members = getFilteredMembers();
-    const headers = ['Member ID', 'Full Name', 'Email', 'Country', 'Age', 'Gender', 'What They Do', 'Email Status', 'Proposals', 'Joined'];
+    const headers = [
+      'Member ID',
+      'Full Name',
+      'Email',
+      'Country',
+      'Birthday',
+      'Age',
+      'Gender',
+      'What They Do',
+      '#buybackafrica Newsletter',
+      'A-B-Sy FABER Consulting Newsletter',
+      'Email Status',
+      'Proposals',
+      'Joined',
+    ];
     const lines = [headers.map(csvSafeCell).join(',')];
     members.forEach((m) => {
       lines.push(
@@ -503,9 +537,12 @@
           m.fullName,
           m.email,
           m.country,
+          m.birthday || '',
           m.age ?? '',
           formatGender(m.gender),
           m.occupation || '',
+          m.newsletterBuybackAfrica ? 'Yes' : 'No',
+          m.newsletterAbsyFaber ? 'Yes' : 'No',
           m.emailVerified ? 'Confirmed' : 'Pending',
           m.proposalCount ?? 0,
           m.createdAt,
@@ -595,7 +632,7 @@
     });
   });
 
-  [memberSearchInput, memberCountryFilter, memberGenderFilter, memberStatusFilter].forEach((el) => {
+  [memberSearchInput, memberCountryFilter, memberGenderFilter, memberStatusFilter, memberNewsletterFilter].forEach((el) => {
     if (el) {
       el.addEventListener('input', renderMembersTable);
       el.addEventListener('change', renderMembersTable);

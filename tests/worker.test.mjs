@@ -3,8 +3,13 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import worker from '../src/index.js';
+import worker, { calculateAgeFromBirthday, parseBirthday } from '../src/index.js';
 import { checkNonPoliticalPolicy } from '../src/lib/policy.js';
+
+function birthdayForAge(targetAge, now = new Date()) {
+  const year = now.getUTCFullYear() - targetAge;
+  return `${year}-01-01`;
+}
 
 /**
  * Minimal D1-compatible adapter backed by Node 22's built-in SQLite engine.
@@ -155,7 +160,7 @@ test('Full account lifecycle: mandatory email confirmation + prosperity proposal
       email: 'lukas@example.com',
       password: 'StrongPassword123!',
       country: 'Germany',
-      age: 34,
+      birthday: birthdayForAge(34),
       gender: 'male',
       occupation: 'Mechanical Engineer',
       agreesAfricaMustBeDefended: false,
@@ -164,7 +169,8 @@ test('Full account lifecycle: mandatory email confirmation + prosperity proposal
   assert.equal(missingPledge.status, 400);
   assert.equal(missingPledge.data.field, 'agreesAfricaMustBeDefended');
 
-  // 1. Register new account from anywhere in the world with demographics & pledge confirmed
+  // 1. Register new account from anywhere in the world with birthday, newsletters & pledge confirmed
+  const aminataBirthday = birthdayForAge(29);
   const reg = await callApi(env, '/api/auth/register', {
     method: 'POST',
     body: {
@@ -172,9 +178,12 @@ test('Full account lifecycle: mandatory email confirmation + prosperity proposal
       email: 'aminata@example.com',
       password: 'StrongPassword123!',
       country: 'Germany',
-      age: 29,
+      birthday: aminataBirthday,
+      age: 99, // Must be ignored; age is strictly calculated from birthday
       gender: 'female',
       occupation: 'Solar Engineer',
+      newsletterBuybackAfrica: true,
+      newsletterAbsyFaber: false,
       agreesAfricaMustBeDefended: true,
     },
   });
@@ -229,35 +238,49 @@ test('Full account lifecycle: mandatory email confirmation + prosperity proposal
   assert.equal(verified.status, 200);
   assert.equal(verified.data.ok, true);
   assert.equal(verified.data.account.emailVerified, true);
+  assert.equal(verified.data.account.birthday, aminataBirthday);
   assert.equal(verified.data.account.age, 29);
   assert.equal(verified.data.account.gender, 'female');
   assert.equal(verified.data.account.occupation, 'Solar Engineer');
+  assert.equal(verified.data.account.newsletterBuybackAfrica, true);
+  assert.equal(verified.data.account.newsletterAbsyFaber, false);
   assert.ok(verified.setCookie && verified.setCookie.includes('bba_session='));
 
   const sessionCookie = verified.setCookie.split(';')[0];
 
-  // 6. Session check returns verified account with demographics
+  // 6. Session check returns verified account with birthday, auto-calculated age, and newsletters
   const me = await callApi(env, '/api/auth/me', { cookie: sessionCookie });
   assert.equal(me.status, 200);
   assert.equal(me.data.authenticated, true);
   assert.equal(me.data.account.email, 'aminata@example.com');
+  assert.equal(me.data.account.birthday, aminataBirthday);
+  assert.equal(me.data.account.age, 29);
   assert.equal(me.data.account.occupation, 'Solar Engineer');
+  assert.equal(me.data.account.newsletterBuybackAfrica, true);
+  assert.equal(me.data.account.newsletterAbsyFaber, false);
 
-  // 6b. Member can update profile demographics via PATCH /api/account/profile
+  // 6b. Member can update profile birthday & newsletter opt-ins via PATCH /api/account/profile (manual age is ignored)
+  const updatedBirthday = birthdayForAge(30);
   const updated = await callApi(env, '/api/account/profile', {
     method: 'PATCH',
     cookie: sessionCookie,
     body: {
       country: 'Senegal',
-      age: 30,
+      birthday: updatedBirthday,
+      age: 77, // Must be ignored; age is strictly calculated from birthday
       gender: 'female',
       occupation: 'Renewable Energy Engineer',
+      newsletterBuybackAfrica: true,
+      newsletterAbsyFaber: true,
     },
   });
   assert.equal(updated.status, 200);
   assert.equal(updated.data.account.country, 'Senegal');
+  assert.equal(updated.data.account.birthday, updatedBirthday);
   assert.equal(updated.data.account.age, 30);
   assert.equal(updated.data.account.occupation, 'Renewable Energy Engineer');
+  assert.equal(updated.data.account.newsletterBuybackAfrica, true);
+  assert.equal(updated.data.account.newsletterAbsyFaber, true);
 
   // 7. Submit a political proposal -> strictly rejected (422)
   const politicalSubmit = await callApi(env, '/api/submissions', {
@@ -362,9 +385,11 @@ test('Cloudflare Email Service send_email binding sends confirmation email and o
       email: 'samuel@example.com',
       password: 'StrongPassword123!',
       country: 'Ghana',
-      age: 41,
+      birthday: birthdayForAge(41),
       gender: 'male',
       occupation: 'Agronomist',
+      newsletterBuybackAfrica: true,
+      newsletterAbsyFaber: true,
       agreesAfricaMustBeDefended: true,
     },
   });
@@ -386,9 +411,12 @@ test('Cloudflare Email Service send_email binding sends confirmation email and o
   assert.ok(sentMessages[1].text.includes('Samuel Osei'));
   assert.ok(sentMessages[1].text.includes('samuel@example.com'));
   assert.ok(sentMessages[1].text.includes('Ghana'));
+  assert.ok(sentMessages[1].text.includes(birthdayForAge(41)));
   assert.ok(sentMessages[1].text.includes('41'));
   assert.ok(sentMessages[1].text.includes('Male'));
   assert.ok(sentMessages[1].text.includes('Agronomist'));
+  assert.ok(sentMessages[1].text.includes('#buybackafrica newsletter'));
+  assert.ok(sentMessages[1].text.includes('A-B-Sy FABER Consulting newsletter'));
 
   const codeMatch = sentMessages[0].subject.match(/Code:\s*(\d{6})/);
   assert.ok(codeMatch, 'Expected 6-digit code in email subject');
@@ -456,7 +484,7 @@ test('Resend API sends confirmation email from absyfaberconsulting.de, takes pri
         email: 'fatou@example.com',
         password: 'StrongPassword123!',
         country: 'Senegal',
-        age: 28,
+        birthday: birthdayForAge(28),
         gender: 'female',
         occupation: 'Software Engineer',
         agreesAfricaMustBeDefended: true,
@@ -508,7 +536,7 @@ test('Resend API sends confirmation email from absyfaberconsulting.de, takes pri
         email: 'kwame@example.com',
         password: 'StrongPassword123!',
         country: 'Ghana',
-        age: 35,
+        birthday: birthdayForAge(35),
         gender: 'male',
         occupation: 'Electrician',
         agreesAfricaMustBeDefended: true,
@@ -544,9 +572,11 @@ test('Admin dashboard API enforces password auth and computes demographics break
       email: 'aisha@example.com',
       password: 'Password123!',
       country: 'Nigeria',
-      age: 26,
+      birthday: birthdayForAge(26),
       gender: 'female',
       occupation: 'Nurse',
+      newsletterBuybackAfrica: true,
+      newsletterAbsyFaber: false,
       agreesAfricaMustBeDefended: true,
     },
   });
@@ -562,9 +592,11 @@ test('Admin dashboard API enforces password auth and computes demographics break
       email: 'jonas@example.com',
       password: 'Password123!',
       country: 'Germany',
-      age: 38,
+      birthday: birthdayForAge(38),
       gender: 'male',
       occupation: 'Civil Engineer',
+      newsletterBuybackAfrica: true,
+      newsletterAbsyFaber: true,
       agreesAfricaMustBeDefended: true,
     },
   });
@@ -576,9 +608,11 @@ test('Admin dashboard API enforces password auth and computes demographics break
       email: 'marie@example.com',
       password: 'Password123!',
       country: 'Senegal',
-      age: 32,
+      birthday: birthdayForAge(32),
       gender: 'female',
       occupation: 'Nurse',
+      newsletterBuybackAfrica: false,
+      newsletterAbsyFaber: true,
       agreesAfricaMustBeDefended: true,
     },
   });
@@ -602,6 +636,8 @@ test('Admin dashboard API enforces password auth and computes demographics break
   assert.equal(overview.data.summary.countriesCount, 3);
   assert.equal(overview.data.summary.averageAge, 32);
   assert.equal(overview.data.summary.medianAge, 32);
+  assert.equal(overview.data.summary.newsletterBuybackAfricaCount, 2);
+  assert.equal(overview.data.summary.newsletterAbsyFaberCount, 2);
   assert.equal(overview.data.byOccupation[0].occupation, 'Nurse');
   assert.equal(overview.data.byOccupation[0].count, 2);
   assert.equal(overview.data.members.length, 3);
@@ -659,7 +695,7 @@ test('Admin registration notification uses ctx.waitUntil, escapes HTML, notes up
         email: 'kofi@example.com',
         password: 'StrongPassword123!',
         country: 'Ghana',
-        age: 31,
+        birthday: birthdayForAge(31),
         gender: 'prefer_not_to_say',
         occupation: 'Solar & Water <Builder>',
         agreesAfricaMustBeDefended: true,
@@ -689,7 +725,7 @@ test('Admin registration notification uses ctx.waitUntil, escapes HTML, notes up
         email: 'kofi@example.com',
         password: 'StrongPassword123!',
         country: 'Senegal',
-        age: 32,
+        birthday: birthdayForAge(32),
         gender: 'male',
         occupation: 'Agronomist',
         agreesAfricaMustBeDefended: true,
@@ -715,7 +751,7 @@ test('Admin registration notification uses ctx.waitUntil, escapes HTML, notes up
         email: 'nadia@example.com',
         password: 'StrongPassword123!',
         country: 'Mali',
-        age: 27,
+        birthday: birthdayForAge(27),
         gender: 'female',
         occupation: 'Pharmacist',
         agreesAfricaMustBeDefended: true,
@@ -776,7 +812,7 @@ test('Suggestion submission notifies buybackafrica@proton.me via ctx.waitUntil, 
         email: 'ibrahima@example.com',
         password: 'StrongPassword123!',
         country: 'Senegal',
-        age: 36,
+        birthday: birthdayForAge(36),
         gender: 'male',
         occupation: 'Solar Technician',
         agreesAfricaMustBeDefended: true,
@@ -1026,7 +1062,7 @@ test('Confirmation emails are sent in the member signup language while admin not
           email: c.email,
           password: 'SecurePassword123!',
           country: 'Senegal',
-          age: 29,
+          birthday: birthdayForAge(29),
           gender: 'female',
           occupation: 'Engineer',
           agreesAfricaMustBeDefended: true,
@@ -1094,6 +1130,233 @@ test('Non-political policy blocks Swahili and Italian political topics while all
     assert.equal(res.allowed, true, `Expected allowed: ${item.title}`);
   }
 });
+
+test('Birthday parsing and automatic age calculation handle exact birthday boundaries, leap years, and invalid dates', () => {
+  const ref = new Date(Date.UTC(2026, 11, 23)); // 2026-12-23
+
+  // Exact birthday today
+  assert.equal(calculateAgeFromBirthday('2000-12-23', ref), 26);
+  // Birthday tomorrow -> still 25
+  assert.equal(calculateAgeFromBirthday('2000-12-24', ref), 25);
+  // Birthday yesterday -> already 26
+  assert.equal(calculateAgeFromBirthday('2000-12-22', ref), 26);
+  // Leap year Feb 29 valid in 2000, invalid in 1999
+  assert.equal(calculateAgeFromBirthday('2000-02-29', new Date(Date.UTC(2026, 1, 28))), 25);
+  assert.equal(calculateAgeFromBirthday('2000-02-29', new Date(Date.UTC(2026, 2, 1))), 26);
+  assert.equal(calculateAgeFromBirthday('1999-02-29', ref), null);
+  assert.equal(calculateAgeFromBirthday('2000-02-30', ref), null);
+  assert.equal(calculateAgeFromBirthday('not-a-date', ref), null);
+
+  // parseBirthday enforces 13-120 age bounds
+  assert.equal(parseBirthday('2013-12-23', ref).valid, true);
+  assert.equal(parseBirthday('2013-12-23', ref).age, 13);
+  assert.equal(parseBirthday('2013-12-24', ref).valid, false); // 12 years old
+  assert.equal(parseBirthday('2030-01-01', ref).valid, false); // future
+  assert.equal(parseBirthday('1900-01-01', ref).valid, false); // > 120
+  assert.equal(parseBirthday('', ref).valid, false);
+});
+
+test('Member profile enforces birthday-derived age (cannot enter manual age) and independent newsletter opt-ins', async () => {
+  const env = makeEnv();
+
+  // Registration with manual age only (no birthday) is rejected
+  const ageOnlyReg = await callApi(env, '/api/auth/register', {
+    method: 'POST',
+    body: {
+      fullName: 'Mariam Kone',
+      email: 'mariam@example.com',
+      password: 'StrongPassword123!',
+      country: 'Ivory Coast',
+      age: 25,
+      gender: 'female',
+      occupation: 'Entrepreneur',
+      agreesAfricaMustBeDefended: true,
+    },
+  });
+  assert.equal(ageOnlyReg.status, 400);
+  assert.equal(ageOnlyReg.data.field, 'birthday');
+
+  // Register validly with neither newsletter selected
+  const reg = await callApi(env, '/api/auth/register', {
+    method: 'POST',
+    body: {
+      fullName: 'Mariam Kone',
+      email: 'mariam@example.com',
+      password: 'StrongPassword123!',
+      country: 'Ivory Coast',
+      birthday: birthdayForAge(25),
+      gender: 'female',
+      occupation: 'Entrepreneur',
+      agreesAfricaMustBeDefended: true,
+    },
+  });
+  assert.equal(reg.status, 201);
+
+  const ver = await callApi(env, '/api/auth/verify-email', {
+    method: 'POST',
+    body: { email: 'mariam@example.com', code: reg.data.verificationPreview.code },
+  });
+  assert.equal(ver.status, 200);
+  assert.equal(ver.data.account.age, 25);
+  assert.equal(ver.data.account.newsletterBuybackAfrica, false);
+  assert.equal(ver.data.account.newsletterAbsyFaber, false);
+  const cookie = ver.setCookie.split(';')[0];
+
+  // Profile update without birthday (trying to pass manual age) is rejected
+  const manualAgeProfile = await callApi(env, '/api/account/profile', {
+    method: 'PATCH',
+    cookie,
+    body: {
+      country: 'Ivory Coast',
+      age: 40,
+      gender: 'female',
+      occupation: 'Entrepreneur',
+    },
+  });
+  assert.equal(manualAgeProfile.status, 400);
+  assert.equal(manualAgeProfile.data.field, 'birthday');
+
+  // Opt into #buybackafrica newsletter only
+  const optInBba = await callApi(env, '/api/account/profile', {
+    method: 'PATCH',
+    cookie,
+    body: {
+      country: 'Ivory Coast',
+      birthday: birthdayForAge(27),
+      age: 18, // ignored
+      gender: 'female',
+      occupation: 'Entrepreneur',
+      newsletterBuybackAfrica: true,
+      newsletterAbsyFaber: false,
+    },
+  });
+  assert.equal(optInBba.status, 200);
+  assert.equal(optInBba.data.account.age, 27);
+  assert.equal(optInBba.data.account.newsletterBuybackAfrica, true);
+  assert.equal(optInBba.data.account.newsletterAbsyFaber, false);
+
+  // Switch to A-B-Sy FABER Consulting newsletter only
+  const optInAbsy = await callApi(env, '/api/account/profile', {
+    method: 'PATCH',
+    cookie,
+    body: {
+      country: 'Ivory Coast',
+      birthday: birthdayForAge(27),
+      gender: 'female',
+      occupation: 'Entrepreneur',
+      newsletterBuybackAfrica: false,
+      newsletterAbsyFaber: true,
+    },
+  });
+  assert.equal(optInAbsy.status, 200);
+  assert.equal(optInAbsy.data.account.newsletterBuybackAfrica, false);
+  assert.equal(optInAbsy.data.account.newsletterAbsyFaber, true);
+
+  // Verify persistence via /api/auth/me
+  const me = await callApi(env, '/api/auth/me', { cookie });
+  assert.equal(me.status, 200);
+  assert.equal(me.data.account.birthday, birthdayForAge(27));
+  assert.equal(me.data.account.age, 27);
+  assert.equal(me.data.account.newsletterBuybackAfrica, false);
+  assert.equal(me.data.account.newsletterAbsyFaber, true);
+});
+
+test('index.html prevents manual age entry and provides birthday + read-only age + both newsletter opt-ins', () => {
+  const html = fs.readFileSync(path.resolve(process.cwd(), 'index.html'), 'utf8');
+  assert.ok(!/name="age"/i.test(html), 'Expected no editable name="age" input in index.html');
+  assert.ok(html.includes('id="profile-birthday"'), 'Expected #profile-birthday date input');
+  assert.ok(html.includes('id="profile-age-display"'), 'Expected read-only #profile-age-display output');
+  assert.ok(html.includes('id="profile-newsletter-bba"'), 'Expected #buybackafrica newsletter checkbox in profile');
+  assert.ok(html.includes('id="profile-newsletter-absy"'), 'Expected A-B-Sy FABER Consulting newsletter checkbox in profile');
+  assert.ok(html.includes('A-B-Sy FABER Consulting newsletter'), 'Expected exact A-B-Sy FABER Consulting newsletter label');
+});
+
+test('Legacy database without migration 0005 auto-adds birthday and newsletter columns and preserves legacy member age', async () => {
+  const db = new DatabaseSync(':memory:');
+  db.exec(`
+    CREATE TABLE accounts (
+      id TEXT PRIMARY KEY,
+      member_id TEXT NOT NULL UNIQUE,
+      full_name TEXT NOT NULL,
+      email TEXT NOT NULL UNIQUE,
+      password_hash TEXT NOT NULL,
+      country TEXT NOT NULL,
+      age INTEGER,
+      gender TEXT,
+      occupation TEXT,
+      preferred_language TEXT NOT NULL DEFAULT 'en',
+      is_african_descent INTEGER NOT NULL DEFAULT 0,
+      agrees_africa_must_be_defended INTEGER NOT NULL DEFAULT 1,
+      email_verified INTEGER NOT NULL DEFAULT 0,
+      email_verified_at TEXT,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+    CREATE TABLE sessions (
+      id TEXT PRIMARY KEY,
+      account_id TEXT NOT NULL,
+      token_hash TEXT NOT NULL UNIQUE,
+      expires_at TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    );
+    CREATE TABLE email_verifications (
+      id TEXT PRIMARY KEY,
+      account_id TEXT NOT NULL,
+      token_hash TEXT NOT NULL UNIQUE,
+      code_hash TEXT NOT NULL,
+      expires_at TEXT NOT NULL,
+      consumed_at TEXT,
+      created_at TEXT NOT NULL
+    );
+  `);
+
+  const wrap = (sql, bound = []) => ({
+    bind: (...p) => wrap(sql, p),
+    first: async () => {
+      const r = db.prepare(sql).get(...bound);
+      return r === undefined ? null : r;
+    },
+    all: async () => ({ results: db.prepare(sql).all(...bound), success: true }),
+    run: async () => ({ success: true, meta: { changes: Number(db.prepare(sql).run(...bound).changes || 0) } }),
+  });
+
+  const legacyEnv = makeEnv({
+    DB: {
+      prepare: (sql) => wrap(sql),
+      batch: async (stmts) => Promise.all(stmts.map((s) => s.run())),
+    },
+  });
+
+  // Register a new user against the legacy DB (before manual migration 0005)
+  const reg = await callApi(legacyEnv, '/api/auth/register', {
+    method: 'POST',
+    body: {
+      fullName: 'Ousmane Sow',
+      email: 'ousmane@example.com',
+      password: 'StrongPassword123!',
+      country: 'Senegal',
+      birthday: birthdayForAge(33),
+      gender: 'male',
+      occupation: 'Architect',
+      newsletterBuybackAfrica: true,
+      newsletterAbsyFaber: true,
+      agreesAfricaMustBeDefended: true,
+    },
+  });
+  assert.equal(reg.status, 201);
+
+  const ver = await callApi(legacyEnv, '/api/auth/verify-email', {
+    method: 'POST',
+    body: { email: 'ousmane@example.com', code: reg.data.verificationPreview.code },
+  });
+  assert.equal(ver.status, 200);
+  assert.equal(ver.data.account.birthday, birthdayForAge(33));
+  assert.equal(ver.data.account.age, 33);
+  assert.equal(ver.data.account.newsletterBuybackAfrica, true);
+  assert.equal(ver.data.account.newsletterAbsyFaber, true);
+});
+
+
 
 
 

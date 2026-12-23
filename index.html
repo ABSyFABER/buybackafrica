@@ -1337,22 +1337,32 @@
 
                 <div class="form-row-two">
                   <div class="form-field">
-                    <label class="form-label" for="signup-age" data-i18n="auth.age">Age</label>
+                    <label class="form-label" for="signup-birthday" data-i18n="auth.birthday">Birthday</label>
                     <input
-                      class="form-input"
-                      type="number"
-                      id="signup-age"
-                      name="age"
-                      min="13"
-                      max="120"
-                      inputmode="numeric"
-                      placeholder="e.g., 28"
-                      data-i18n-placeholder="auth.agePh"
+                      class="form-input form-input--date"
+                      type="date"
+                      id="signup-birthday"
+                      name="birthday"
+                      autocomplete="bday"
                       required
                     />
-                    <span class="form-error" id="error-age" role="alert"></span>
+                    <span class="form-error" id="error-birthday" role="alert"></span>
                   </div>
 
+                  <div class="form-field">
+                    <span class="form-label" id="signup-age-label" data-i18n="auth.ageAuto">Age (Auto-calculated)</span>
+                    <output
+                      class="form-output form-output--age"
+                      id="signup-age-display"
+                      for="signup-birthday"
+                      aria-labelledby="signup-age-label"
+                      aria-live="polite"
+                    >—</output>
+                    <span class="form-hint" data-i18n="auth.ageAutoHint">Calculated automatically from your birthday</span>
+                  </div>
+                </div>
+
+                <div class="form-row-two">
                   <div class="form-field">
                     <label class="form-label" for="signup-gender" data-i18n="auth.gender">Gender</label>
                     <select class="form-select" id="signup-gender" name="gender" required>
@@ -1363,22 +1373,38 @@
                     </select>
                     <span class="form-error" id="error-gender" role="alert"></span>
                   </div>
+
+                  <div class="form-field">
+                    <label class="form-label" for="signup-occupation" data-i18n="auth.occupation">What Do You Do?</label>
+                    <input
+                      class="form-input"
+                      type="text"
+                      id="signup-occupation"
+                      name="occupation"
+                      maxlength="120"
+                      placeholder="e.g., Engineer, Farmer, Nurse, Student, Entrepreneur"
+                      data-i18n-placeholder="auth.occupationPh"
+                      required
+                    />
+                    <span class="form-error" id="error-occupation" role="alert"></span>
+                  </div>
                 </div>
 
-                <div class="form-field">
-                  <label class="form-label" for="signup-occupation" data-i18n="auth.occupation">What Do You Do?</label>
-                  <input
-                    class="form-input"
-                    type="text"
-                    id="signup-occupation"
-                    name="occupation"
-                    maxlength="120"
-                    placeholder="e.g., Engineer, Farmer, Nurse, Student, Entrepreneur"
-                    data-i18n-placeholder="auth.occupationPh"
-                    required
-                  />
-                  <span class="form-error" id="error-occupation" role="alert"></span>
-                </div>
+                <fieldset class="newsletter-optin-group">
+                  <legend class="form-label" data-i18n="auth.newslettersLegend">Newsletters (Optional)</legend>
+                  <label class="form-checkbox" for="signup-newsletter-bba">
+                    <input type="checkbox" id="signup-newsletter-bba" name="newsletterBuybackAfrica" />
+                    <span class="form-checkbox__text" data-i18n-html="auth.newsletterBbaHtml">
+                      Subscribe to the <strong>#buybackafrica newsletter</strong>
+                    </span>
+                  </label>
+                  <label class="form-checkbox" for="signup-newsletter-absy">
+                    <input type="checkbox" id="signup-newsletter-absy" name="newsletterAbsyFaber" />
+                    <span class="form-checkbox__text" data-i18n-html="auth.newsletterAbsyHtml">
+                      Subscribe to the <strong>A-B-Sy FABER Consulting newsletter</strong>
+                    </span>
+                  </label>
+                </fieldset>
 
                 <div class="form-field">
                   <label class="form-checkbox" for="signup-pledge">
@@ -1575,14 +1601,14 @@
             </div>
           </header>
 
-          <!-- Collapsible Member Profile Editor (Country, Age, Gender, What You Do) -->
+          <!-- Collapsible Member Profile Editor (Country, Birthday, Auto-Calculated Age, Gender, What You Do, Newsletters) -->
           <section class="portal-panel portal-profile-panel" id="portal-profile-panel" aria-label="Member profile details" data-i18n-aria="portal.profileAria" hidden>
             <div class="portal-panel__head portal-panel__head--row">
               <div>
                 <span class="portal-panel__eyebrow" data-i18n="portal.aboutYou">About You</span>
                 <h3 class="portal-panel__title" data-i18n="portal.memberDetails">Your Member Details</h3>
                 <p class="portal-panel__desc" data-i18n="portal.profileDesc">
-                  Keep where you are from, your age, gender, and what you do up to date so the movement understands the skills and people standing behind Africa.
+                  Keep where you are from, your birthday, gender, what you do, and your newsletter preferences up to date. Your age is calculated automatically from your birthday.
                 </p>
               </div>
               <button type="button" class="text-action-btn" id="portal-close-profile-btn" data-i18n="portal.close">Close</button>
@@ -1616,22 +1642,32 @@
 
               <div class="form-row-two">
                 <div class="form-field">
-                  <label class="form-label" for="profile-age" data-i18n="auth.age">Age</label>
+                  <label class="form-label" for="profile-birthday" data-i18n="auth.birthday">Birthday</label>
                   <input
-                    class="form-input"
-                    type="number"
-                    id="profile-age"
-                    name="age"
-                    min="13"
-                    max="120"
-                    inputmode="numeric"
-                    placeholder="e.g., 28"
-                    data-i18n-placeholder="auth.agePh"
+                    class="form-input form-input--date"
+                    type="date"
+                    id="profile-birthday"
+                    name="birthday"
+                    autocomplete="bday"
                     required
                   />
-                  <span class="form-error" id="error-profile-age" role="alert"></span>
+                  <span class="form-error" id="error-profile-birthday" role="alert"></span>
                 </div>
 
+                <div class="form-field">
+                  <span class="form-label" id="profile-age-label" data-i18n="auth.ageAuto">Age (Auto-calculated)</span>
+                  <output
+                    class="form-output form-output--age"
+                    id="profile-age-display"
+                    for="profile-birthday"
+                    aria-labelledby="profile-age-label"
+                    aria-live="polite"
+                  >—</output>
+                  <span class="form-hint" data-i18n="auth.ageAutoHint">Calculated automatically from your birthday</span>
+                </div>
+              </div>
+
+              <div class="form-row-two">
                 <div class="form-field">
                   <label class="form-label" for="profile-gender" data-i18n="auth.gender">Gender</label>
                   <select class="form-select" id="profile-gender" name="gender" required>
@@ -1643,6 +1679,25 @@
                   <span class="form-error" id="error-profile-gender" role="alert"></span>
                 </div>
               </div>
+
+              <fieldset class="newsletter-optin-group">
+                <legend class="form-label" data-i18n="portal.newslettersLegend">Newsletter Subscriptions</legend>
+                <p class="newsletter-optin-group__desc" data-i18n="portal.newslettersDesc">
+                  Choose which newsletters you would like to receive. You can update your choices at any time.
+                </p>
+                <label class="form-checkbox" for="profile-newsletter-bba">
+                  <input type="checkbox" id="profile-newsletter-bba" name="newsletterBuybackAfrica" />
+                  <span class="form-checkbox__text" data-i18n-html="auth.newsletterBbaHtml">
+                    Subscribe to the <strong>#buybackafrica newsletter</strong>
+                  </span>
+                </label>
+                <label class="form-checkbox" for="profile-newsletter-absy">
+                  <input type="checkbox" id="profile-newsletter-absy" name="newsletterAbsyFaber" />
+                  <span class="form-checkbox__text" data-i18n-html="auth.newsletterAbsyHtml">
+                    Subscribe to the <strong>A-B-Sy FABER Consulting newsletter</strong>
+                  </span>
+                </label>
+              </fieldset>
 
               <div>
                 <button type="submit" class="btn btn--primary" id="profile-save-btn" data-i18n="portal.saveProfile">

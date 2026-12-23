@@ -174,9 +174,11 @@
         email: String(formData.email || '').trim().toLowerCase(),
         password: String(formData.password || ''),
         country: String(formData.country || '').trim(),
-        age: formData.age !== undefined && formData.age !== '' ? Number(formData.age) : null,
+        birthday: String(formData.birthday || '').trim(),
         gender: String(formData.gender || '').trim().toLowerCase(),
         occupation: String(formData.occupation || '').trim(),
+        newsletterBuybackAfrica: Boolean(formData.newsletterBuybackAfrica),
+        newsletterAbsyFaber: Boolean(formData.newsletterAbsyFaber),
         agreesAfricaMustBeDefended: Boolean(formData.agreesAfricaMustBeDefended),
         language: formData.language || getActiveLanguage(),
       }),
@@ -188,9 +190,11 @@
       method: 'PATCH',
       body: JSON.stringify({
         country: String(payload.country || '').trim(),
-        age: payload.age !== undefined && payload.age !== '' ? Number(payload.age) : null,
+        birthday: String(payload.birthday || '').trim(),
         gender: String(payload.gender || '').trim().toLowerCase(),
         occupation: String(payload.occupation || '').trim(),
+        newsletterBuybackAfrica: Boolean(payload.newsletterBuybackAfrica),
+        newsletterAbsyFaber: Boolean(payload.newsletterAbsyFaber),
       }),
     });
   }

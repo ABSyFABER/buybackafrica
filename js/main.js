@@ -318,16 +318,19 @@
     const emailInput = document.getElementById('signup-email');
     const passwordInput = document.getElementById('signup-password');
     const countrySelect = document.getElementById('signup-country');
-    const ageInput = document.getElementById('signup-age');
+    const birthdayInput = document.getElementById('signup-birthday');
+    const signupAgeDisplay = document.getElementById('signup-age-display');
     const genderSelect = document.getElementById('signup-gender');
     const occupationInput = document.getElementById('signup-occupation');
+    const signupNewsletterBba = document.getElementById('signup-newsletter-bba');
+    const signupNewsletterAbsy = document.getElementById('signup-newsletter-absy');
     const pledgeCheckbox = document.getElementById('signup-pledge');
     const signupSubmitBtn = document.getElementById('signup-submit-btn');
     const errorName = document.getElementById('error-name');
     const errorEmail = document.getElementById('error-email');
     const errorPassword = document.getElementById('error-password');
     const errorCountry = document.getElementById('error-country');
-    const errorAge = document.getElementById('error-age');
+    const errorBirthday = document.getElementById('error-birthday');
     const errorGender = document.getElementById('error-gender');
     const errorOccupation = document.getElementById('error-occupation');
     const errorPledge = document.getElementById('error-pledge');
@@ -369,15 +372,82 @@
     const profileForm = document.getElementById('profile-form');
     const profileFeedbackAlert = document.getElementById('profile-feedback-alert');
     const profileCountrySelect = document.getElementById('profile-country');
-    const profileAgeInput = document.getElementById('profile-age');
+    const profileBirthdayInput = document.getElementById('profile-birthday');
+    const profileAgeDisplay = document.getElementById('profile-age-display');
     const profileGenderSelect = document.getElementById('profile-gender');
     const profileOccupationInput = document.getElementById('profile-occupation');
+    const profileNewsletterBba = document.getElementById('profile-newsletter-bba');
+    const profileNewsletterAbsy = document.getElementById('profile-newsletter-absy');
     const profileSaveBtn = document.getElementById('profile-save-btn');
     const errorProfileCountry = document.getElementById('error-profile-country');
-    const errorProfileAge = document.getElementById('error-profile-age');
+    const errorProfileBirthday = document.getElementById('error-profile-birthday');
     const errorProfileGender = document.getElementById('error-profile-gender');
     const errorProfileOccupation = document.getElementById('error-profile-occupation');
     const portalLogoutBtn = document.getElementById('portal-logout-btn');
+
+    // Birthday -> automatic age calculation helpers (age is never directly editable)
+    const BIRTHDAY_REGEX = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+    function calculateAgeFromBirthday(value) {
+      const match = BIRTHDAY_REGEX.exec(String(value || '').trim());
+      if (!match) return null;
+      const year = Number(match[1]);
+      const month = Number(match[2]);
+      const day = Number(match[3]);
+      const dt = new Date(Date.UTC(year, month - 1, day));
+      if (
+        dt.getUTCFullYear() !== year ||
+        dt.getUTCMonth() !== month - 1 ||
+        dt.getUTCDate() !== day
+      ) {
+        return null;
+      }
+      const now = new Date();
+      let age = now.getFullYear() - year;
+      const refMonth = now.getMonth() + 1;
+      const refDay = now.getDate();
+      if (refMonth < month || (refMonth === month && refDay < day)) {
+        age -= 1;
+      }
+      return age;
+    }
+
+    function isValidBirthday(value) {
+      const age = calculateAgeFromBirthday(value);
+      return age !== null && Number.isInteger(age) && age >= 13 && age <= 120;
+    }
+
+    function renderCalculatedAge(outputEl, birthdayValue, fallbackAge = null) {
+      if (!outputEl) return;
+      const computed = calculateAgeFromBirthday(birthdayValue);
+      const validComputed = computed !== null && Number.isInteger(computed) && computed >= 13 && computed <= 120;
+      const displayAge = validComputed
+        ? computed
+        : !birthdayValue && fallbackAge !== null && fallbackAge !== undefined && Number.isFinite(Number(fallbackAge))
+        ? Number(fallbackAge)
+        : null;
+
+      if (displayAge !== null) {
+        outputEl.textContent = t('auth.ageYears', { age: displayAge }, `${displayAge} years old`);
+        outputEl.classList.add('has-value');
+      } else {
+        outputEl.textContent = '—';
+        outputEl.classList.remove('has-value');
+      }
+    }
+
+    function applyBirthdayDateBounds(inputEl) {
+      if (!inputEl) return;
+      const today = new Date();
+      const pad = (n) => String(n).padStart(2, '0');
+      const maxDate = new Date(today.getFullYear() - 13, today.getMonth(), today.getDate());
+      const minDate = new Date(today.getFullYear() - 120, today.getMonth(), today.getDate());
+      inputEl.max = `${maxDate.getFullYear()}-${pad(maxDate.getMonth() + 1)}-${pad(maxDate.getDate())}`;
+      inputEl.min = `${minDate.getFullYear()}-${pad(minDate.getMonth() + 1)}-${pad(minDate.getDate())}`;
+    }
+
+    applyBirthdayDateBounds(birthdayInput);
+    applyBirthdayDateBounds(profileBirthdayInput);
 
     // Mirror worldwide country list into profile editor select without duplicating HTML options
     if (profileCountrySelect && countrySelect && profileCountrySelect.options.length === 0) {
@@ -711,13 +781,16 @@
         if (gLabel && account.gender !== 'prefer_not_to_say') parts.push(gLabel);
         if (account.occupation) parts.push(account.occupation);
         portalMemberDemographics.textContent =
-          parts.length > 0 ? parts.join(' · ') : t('portal.addDemographics', null, 'Add your age, gender & occupation');
+          parts.length > 0 ? parts.join(' · ') : t('portal.addDemographics', null, 'Add your birthday, gender & occupation');
       }
 
       if (profileCountrySelect && account.country) profileCountrySelect.value = account.country;
-      if (profileAgeInput) profileAgeInput.value = account.age ? String(account.age) : '';
+      if (profileBirthdayInput) profileBirthdayInput.value = account.birthday || '';
+      renderCalculatedAge(profileAgeDisplay, account.birthday || '', account.age);
       if (profileGenderSelect) profileGenderSelect.value = account.gender || '';
       if (profileOccupationInput) profileOccupationInput.value = account.occupation || '';
+      if (profileNewsletterBba) profileNewsletterBba.checked = Boolean(account.newsletterBuybackAfrica);
+      if (profileNewsletterAbsy) profileNewsletterAbsy.checked = Boolean(account.newsletterAbsyFaber);
     }
 
     function setProfilePanelOpen(open) {
@@ -735,8 +808,8 @@
       updateNavCtas(account);
       syncMemberIdentity(account);
 
-      // If a member hasn't entered demographics yet, open the profile drawer gently
-      const needsDemographics = !account.age || !account.gender || !account.occupation;
+      // If a member hasn't entered demographics/birthday yet, open the profile drawer gently
+      const needsDemographics = !account.birthday || !account.gender || !account.occupation;
       setProfilePanelOpen(needsDemographics);
       if (needsDemographics) {
         showAlert(
@@ -744,7 +817,7 @@
           t(
             'portal.completeProfilePrompt',
             null,
-            'Complete your profile below (where you are from, your age, gender, and what you do).'
+            'Complete your profile below (where you are from, your birthday, gender, what you do, and newsletter preferences).'
           ),
           'info'
         );
@@ -871,17 +944,35 @@
       });
     }
 
-    // Clear individual field errors on input
+    // Clear individual field errors on input & compute age live from birthday
     if (nameInput) nameInput.addEventListener('input', () => setFieldError(nameInput, errorName, ''));
     if (emailInput) emailInput.addEventListener('input', () => setFieldError(emailInput, errorEmail, ''));
     if (passwordInput) passwordInput.addEventListener('input', () => setFieldError(passwordInput, errorPassword, ''));
     if (countrySelect) countrySelect.addEventListener('change', () => setFieldError(countrySelect, errorCountry, ''));
-    if (ageInput) ageInput.addEventListener('input', () => setFieldError(ageInput, errorAge, ''));
+    if (birthdayInput) {
+      const handleSignupBirthdayChange = () => {
+        setFieldError(birthdayInput, errorBirthday, '');
+        renderCalculatedAge(signupAgeDisplay, birthdayInput.value);
+      };
+      birthdayInput.addEventListener('input', handleSignupBirthdayChange);
+      birthdayInput.addEventListener('change', handleSignupBirthdayChange);
+    }
     if (genderSelect) genderSelect.addEventListener('change', () => setFieldError(genderSelect, errorGender, ''));
     if (occupationInput) occupationInput.addEventListener('input', () => setFieldError(occupationInput, errorOccupation, ''));
     if (pledgeCheckbox) pledgeCheckbox.addEventListener('change', () => setFieldError(pledgeCheckbox, errorPledge, ''));
     if (profileCountrySelect) profileCountrySelect.addEventListener('change', () => setFieldError(profileCountrySelect, errorProfileCountry, ''));
-    if (profileAgeInput) profileAgeInput.addEventListener('input', () => setFieldError(profileAgeInput, errorProfileAge, ''));
+    if (profileBirthdayInput) {
+      const handleProfileBirthdayChange = () => {
+        setFieldError(profileBirthdayInput, errorProfileBirthday, '');
+        renderCalculatedAge(
+          profileAgeDisplay,
+          profileBirthdayInput.value,
+          !profileBirthdayInput.value ? state.account?.age : null
+        );
+      };
+      profileBirthdayInput.addEventListener('input', handleProfileBirthdayChange);
+      profileBirthdayInput.addEventListener('change', handleProfileBirthdayChange);
+    }
     if (profileGenderSelect) profileGenderSelect.addEventListener('change', () => setFieldError(profileGenderSelect, errorProfileGender, ''));
     if (profileOccupationInput) profileOccupationInput.addEventListener('input', () => setFieldError(profileOccupationInput, errorProfileOccupation, ''));
     if (loginEmailInput) loginEmailInput.addEventListener('input', () => setFieldError(loginEmailInput, errorLoginEmail, ''));
@@ -919,17 +1010,23 @@
         showAlert(profileFeedbackAlert, '');
 
         const country = profileCountrySelect.value;
-        const ageNum = Number(profileAgeInput.value);
+        const birthday = profileBirthdayInput ? profileBirthdayInput.value.trim() : '';
         const gender = profileGenderSelect.value;
         const occupation = profileOccupationInput.value.trim();
+        const newsletterBuybackAfrica = Boolean(profileNewsletterBba && profileNewsletterBba.checked);
+        const newsletterAbsyFaber = Boolean(profileNewsletterAbsy && profileNewsletterAbsy.checked);
 
         let valid = true;
         if (!country) {
           setFieldError(profileCountrySelect, errorProfileCountry, t('msg.errCountry', null, 'Please select your country.'));
           valid = false;
         }
-        if (!Number.isInteger(ageNum) || ageNum < 13 || ageNum > 120) {
-          setFieldError(profileAgeInput, errorProfileAge, t('msg.errAge', null, 'Please enter a valid age (13–120).'));
+        if (!isValidBirthday(birthday)) {
+          setFieldError(
+            profileBirthdayInput,
+            errorProfileBirthday,
+            t('msg.errBirthday', null, 'Please enter a valid birthday (age must be 13–120).')
+          );
           valid = false;
         }
         if (!gender) {
@@ -946,18 +1043,33 @@
         profileSaveBtn.textContent = t('portal.savingProfile', null, 'Saving...');
 
         try {
-          const res = await api.updateProfile({ country, age: ageNum, gender, occupation });
+          const res = await api.updateProfile({
+            country,
+            birthday,
+            gender,
+            occupation,
+            newsletterBuybackAfrica,
+            newsletterAbsyFaber,
+          });
           if (res && res.ok && res.account) {
             state.account = res.account;
             syncMemberIdentity(res.account);
             showAlert(profileFeedbackAlert, t('portal.profileSaved', null, 'Profile saved.'), 'success');
           }
         } catch (err) {
-          showAlert(
-            profileFeedbackAlert,
-            translateError(err, 'msg.errGenericProfile', 'Unable to save profile right now.'),
-            'error'
-          );
+          if (err.field === 'birthday') {
+            setFieldError(
+              profileBirthdayInput,
+              errorProfileBirthday,
+              t('msg.errBirthday', null, err.message)
+            );
+          } else {
+            showAlert(
+              profileFeedbackAlert,
+              translateError(err, 'msg.errGenericProfile', 'Unable to save profile right now.'),
+              'error'
+            );
+          }
         } finally {
           profileSaveBtn.disabled = false;
           profileSaveBtn.textContent = t('portal.saveProfile', null, 'Save Profile Details');
@@ -975,9 +1087,11 @@
         const email = emailInput.value.trim().toLowerCase();
         const password = passwordInput.value;
         const country = countrySelect.value;
-        const ageNum = Number(ageInput ? ageInput.value : '');
+        const birthday = birthdayInput ? birthdayInput.value.trim() : '';
         const gender = genderSelect ? genderSelect.value : '';
         const occupation = occupationInput ? occupationInput.value.trim() : '';
+        const newsletterBuybackAfrica = Boolean(signupNewsletterBba && signupNewsletterBba.checked);
+        const newsletterAbsyFaber = Boolean(signupNewsletterAbsy && signupNewsletterAbsy.checked);
         const agreesAfricaMustBeDefended = Boolean(pledgeCheckbox && pledgeCheckbox.checked);
 
         let valid = true;
@@ -997,8 +1111,12 @@
           setFieldError(countrySelect, errorCountry, t('msg.errCountry', null, 'Please select your country.'));
           valid = false;
         }
-        if (!Number.isInteger(ageNum) || ageNum < 13 || ageNum > 120) {
-          setFieldError(ageInput, errorAge, t('msg.errAge', null, 'Please enter a valid age (13–120).'));
+        if (!isValidBirthday(birthday)) {
+          setFieldError(
+            birthdayInput,
+            errorBirthday,
+            t('msg.errBirthday', null, 'Please enter a valid birthday (age must be 13–120).')
+          );
           valid = false;
         }
         if (!gender) {
@@ -1032,14 +1150,17 @@
             email,
             password,
             country,
-            age: ageNum,
+            birthday,
             gender,
             occupation,
+            newsletterBuybackAfrica,
+            newsletterAbsyFaber,
             agreesAfricaMustBeDefended,
           });
 
           if (result && result.ok) {
             joinForm.reset();
+            renderCalculatedAge(signupAgeDisplay, '');
             if (verifyEmailInput) verifyEmailInput.value = result.email;
             if (verifyCodeInput) verifyCodeInput.value = '';
             if (verifyIntroDesc) {
@@ -1080,8 +1201,8 @@
             setFieldError(passwordInput, errorPassword, t('msg.errPassword', null, err.message));
           } else if (err.field === 'country') {
             setFieldError(countrySelect, errorCountry, t('msg.errCountry', null, err.message));
-          } else if (err.field === 'age') {
-            setFieldError(ageInput, errorAge, t('msg.errAge', null, err.message));
+          } else if (err.field === 'birthday') {
+            setFieldError(birthdayInput, errorBirthday, t('msg.errBirthday', null, err.message));
           } else if (err.field === 'gender') {
             setFieldError(genderSelect, errorGender, t('msg.errGender', null, err.message));
           } else if (err.field === 'occupation') {
@@ -1414,6 +1535,7 @@
         updateNavCtas(state.account);
         syncPasswordToggleLabels();
         updateCountersAndPolicy();
+        renderCalculatedAge(signupAgeDisplay, birthdayInput ? birthdayInput.value : '');
         if (state.account) {
           syncMemberIdentity(state.account);
           renderSubmissions();

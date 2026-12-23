@@ -254,23 +254,35 @@ function formatUtcTimestamp(isoString) {
   return d.toISOString().replace('T', ' ').replace(/\.\d{3}Z$/, ' UTC');
 }
 
+function formatNewslettersLabel(newsletterBuybackAfrica, newsletterAbsyFaber) {
+  const optedIn = [];
+  if (newsletterBuybackAfrica) optedIn.push('#buybackafrica newsletter');
+  if (newsletterAbsyFaber) optedIn.push('A-B-Sy FABER Consulting newsletter');
+  return optedIn.length > 0 ? optedIn.join(', ') : 'None';
+}
+
 function buildAdminRegistrationEmail({
   memberId,
   fullName,
   email,
   country,
+  birthday,
   age,
   gender,
   occupation,
+  newsletterBuybackAfrica,
+  newsletterAbsyFaber,
   agreesAfricaMustBeDefended,
   createdAt,
   isUpdate,
   adminUrl,
 }) {
   const genderLabel = formatGenderLabel(gender);
+  const birthdayDisplay = String(birthday || '').trim() || 'Not specified';
   const ageDisplay = age !== null && age !== undefined && age !== '' ? String(age) : 'Not specified';
   const occupationDisplay = String(occupation || '').trim() || 'Not specified';
   const countryDisplay = String(country || '').trim() || 'Not specified';
+  const newslettersDisplay = formatNewslettersLabel(newsletterBuybackAfrica, newsletterAbsyFaber);
   const registeredAt = formatUtcTimestamp(createdAt);
   const registrationType = isUpdate ? 'Updated unconfirmed registration' : 'New account';
   const pledgeLabel = agreesAfricaMustBeDefended
@@ -291,9 +303,11 @@ function buildAdminRegistrationEmail({
     `Email Address:     ${email}`,
     `Member ID:         ${memberId}`,
     `Country:           ${countryDisplay}`,
-    `Age:               ${ageDisplay}`,
+    `Birthday:          ${birthdayDisplay}`,
+    `Age (Calculated):  ${ageDisplay}`,
     `Gender:            ${genderLabel}`,
     `Occupation:        ${occupationDisplay}`,
+    `Newsletters:       ${newslettersDisplay}`,
     `Conviction Pledge: ${pledgeLabel}`,
     `Registration Type: ${registrationType}`,
     `Email Status:      Pending email confirmation`,
@@ -307,9 +321,11 @@ function buildAdminRegistrationEmail({
   const safeEmail = escapeHtml(email);
   const safeMemberId = escapeHtml(memberId);
   const safeCountry = escapeHtml(countryDisplay);
+  const safeBirthday = escapeHtml(birthdayDisplay);
   const safeAge = escapeHtml(ageDisplay);
   const safeGender = escapeHtml(genderLabel);
   const safeOccupation = escapeHtml(occupationDisplay);
+  const safeNewsletters = escapeHtml(newslettersDisplay);
   const safePledge = escapeHtml(pledgeLabel);
   const safeType = escapeHtml(registrationType);
   const safeRegisteredAt = escapeHtml(registeredAt);
@@ -352,9 +368,11 @@ function buildAdminRegistrationEmail({
                 ${row('Email', `<a href="mailto:${safeEmail}" style="color:#D4A938;text-decoration:none;">${safeEmail}</a>`)}
                 ${row('Member ID', `<span style="color:#D4A938;">${safeMemberId}</span>`)}
                 ${row('Country', safeCountry)}
+                ${row('Birthday', safeBirthday)}
                 ${row('Age', safeAge)}
                 ${row('Gender', safeGender)}
                 ${row('Occupation', safeOccupation)}
+                ${row('Newsletters', safeNewsletters)}
                 ${row('Conviction', safePledge)}
                 ${row('Type', safeType)}
                 ${row('Email Status', 'Pending email confirmation')}
